@@ -3,6 +3,3 @@
 __pycache__/
 node_modules/
 *.log
-
-# old copies: everything in here is in the history
-backup/

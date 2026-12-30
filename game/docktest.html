@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vyber 5 — docking test</title><link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Barlow;src:url(vyber5-ep14/assets/fonts/BarlowCondensed-BoldItalic.woff2)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0b0a12;overflow:hidden;font:18px Barlow,sans-serif;color:#fff6da}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:12px 16px;background:linear-gradient(transparent,#0b0a12cc 45%)}
+button{font:inherit;color:#fff6da;background:#1c1826;border:2px solid #fff6da55;padding:6px 14px;min-height:40px;cursor:pointer;transform:skewX(-8deg)}
+button:hover{border-color:#ffc61a}button:focus-visible,input:focus-visible{outline:3px solid #ffc61a;outline-offset:2px}button[aria-pressed=true]{background:#c80f1c;border-color:#ffc61a}
+#scrub{flex:1 1 220px;accent-color:#ffc61a;height:40px}#lab{min-width:190px;font-size:22px}.sp{width:10px}
+</style></head><body><canvas id="gl"></canvas>
+<div id="bar"><button id="play">Replay</button><button id="pause" aria-pressed="false">Pause</button><button id="slow" aria-pressed="false">Slow motion</button><input id="scrub" type="range" min="0" max="10.5" step="0.01" value="0" aria-label="Time"><span id="lab"></span><button data-v="movie" aria-pressed="true">Film</button><button data-v="q" aria-pressed="false">Free view</button><button data-v="side" aria-pressed="false">Side</button><button data-v="top" aria-pressed="false">Top</button><button data-v="front" aria-pressed="false">Front</button><button id="sky">Sky: day</button></div>
+<script type="module" src="vyber5-ep14/js/docktest.js"></script></body></html>

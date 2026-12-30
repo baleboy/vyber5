@@ -1,0 +1,96 @@
+// VYBER 5 — episode 14. Flow, moods, title cards, main loop.
+import { Engine, THREE, G, v3, clamp, lerp, ease } from './engine.js';
+import { Clock, Input, Director, AUTO, SPEED, rnd } from './core.js';
+import { FX, Backdrop, SpeedLines } from './fx.js';
+import { UI, loadImages, IMG } from './ui.js';
+import { A } from './audio.js';
+import * as W from './world.js';
+import { buildVyber } from './vyber.js';
+import { POSE } from './rig.js';
+import { EPOSE, buildGildora } from './enemy.js';
+import * as L from './launch.js';
+import { battle, epilogue } from './battle.js';
+
+const qs = new URLSearchParams(location.search), $ = s => document.querySelector(s);
+const e = new Engine($('#gl')), k = new Clock(), real = new Clock(), input = new Input(), cam = new Director(e, k), ui = new UI($('#ui'), $('#ink'), k, input);
+const X = window.X = { e, k, real, cam, ui, in: input, sync: 0, actors: new Set(), skipping: false, canSkip: false, root: new THREE.Group(), kills: 0 };
+e.scene.add(X.root); X.fx = new FX(e); X.bd = new Backdrop(e); X.sl = new SpeedLines(e); X.smokeG = new THREE.Group(); X.smokeG.visible = false; e.fx.add(X.smokeG);
+
+// ---------- staging helpers ----------
+const domes = {}, tex = {};
+X.dome = (n, o = {}) => domes[n + JSON.stringify(o)] ??= W.skyDome(tex[n], { rep: 3, ...o });
+X.use = (...gs) => { X.fx.clear(); X.bdHide?.(); X.root.clear(); X.actors.clear(); X.smokeG.visible = false; gs.forEach(g => { g.visible = true; X.root.add(g); }); };
+X.actor = a => { X.actors.add(a); if (!a.root.parent) X.root.add(a.root); return a; };
+X.smokes = on => { if (!X.smokeG.children.length) for (const [x, z, h, w] of [[-34, -44, 50, 9], [28, -58, 54, 10], [62, -96, 70, 15], [-70, -90, 74, 16], [-12, -110, 80, 17], [90, -30, 60, 12], [-95, 10, 60, 13], [40, 60, 52, 10]]) { const m = X.fx.smokeColumn(v3(x, 0, z), h, w); X.smokeG.add(m); } X.smokeG.visible = on; };
+// backdrop: hide the set, keep the actors
+{ const show = X.bd.show.bind(X.bd), hide = X.bd.hide.bind(X.bd); let hid = [], sm = false; const isActor = o => { for (const a of X.actors) if (a.root === o) return true; return false; };
+  X.bdHide = () => { hid.forEach(m => m.visible = true); hid = []; if (X.bd.m.visible && sm) X.smokeG.visible = true; hide(); };
+  X.bd.show = (...a) => { if (X.bd.m.visible) X.bdHide(); sm = X.smokeG.visible; X.smokeG.visible = false; const walk = o => { if (isActor(o)) return; if (o.isMesh && o.visible) { o.visible = false; hid.push(o); } [...o.children].forEach(walk); }; walk(X.root); show(...a); }; X.bd.hide = X.bdHide; X.back = X.bd.show; X.unback = X.bdHide; }
+X.flash = (c, a = 1, d = .3) => { e.post.flash.set(c); e.post.flashA = a; const id = X.fid = (X.fid ?? 0) + 1; return real.tween(d, q => { if (id === X.fid) e.post.flashA = a * (1 - q); }, 'out2'); };
+X.fade = (to, d = .3, c = '#000') => { e.post.fadeCol.set(c); const f = e.post.fade; return k.tween(d, q => { e.post.fade = lerp(f, to, q); }, 'lin'); };
+X.impact = (d = .14) => { e.post.impact = 1; e.post.invert = 0; k.wait(d * .6).then(() => { e.post.invert = 1; return k.wait(d * .4); }).then(() => { e.post.impact = 0; e.post.invert = 0; }); };
+X.music = (n, o) => A.music(n, o);
+X.flames = (j, a) => { const fs = [-1, 1].map(x => X.fx.flame(j.b.body, { p: [.27 * x, 0, -.97], r: [Math.PI / 2, 0, 0], len: 1.7, w: .17 })); const set = v => fs.forEach(f => { f.a = Math.min(1.3, v * 1.4); f.len = 1.9 * v; }); set(a); return { set, kill: () => fs.forEach(f => { f.kill(); f.dead = true; }) }; };
+X.slice = (a, n, p, s) => a.kit.mats.forEach(m => { const u = m.uniforms.uClip.value; if (!n) { u.set(0, 0, 0, -9999); m.side = THREE.FrontSide; } else { const q = n.clone().multiplyScalar(s); u.set(q.x, q.y, q.z, q.dot(p)); m.side = THREE.DoubleSide; } m.needsUpdate = true; });
+X.cine = async f => { X.canSkip = true; ui.skipE.classList.add('on'); try { await f(); } finally { X.skipHit(); X.canSkip = false; ui.skipE.classList.remove('on'); } };
+X.skipHit = () => { X.skipping = ui.skipping = A.skip = false; };
+{ const sfx = A.sfx.bind(A), say = A.say.bind(A); A.sfx = (...a) => A.skip ? null : sfx(...a); A.say = n => A.skip || n == null ? 0 : say(n); }
+
+const MOODS = {
+  day: { l: [.5, .75, .55], pl: '#fff8e8', ps: '#7484b4', fog: '#a8cfe8', n: 60, f: 520, lt: '#ffffff', st: '#ffffff', sh: 1 },
+  valley: { l: [.45, .8, -.42], pl: '#fff8e8', ps: '#7e90bc', fog: '#a8d2ea', n: 60, f: 420, lt: '#ffffff', st: '#ffffff', sh: 0 },
+  red: { l: [-.5, .62, .6], pl: '#ffb98a', ps: '#5a3a68', fog: '#c0503c', n: 50, f: 420, lt: '#fff0dc', st: '#e0b0cc', sh: 1 },
+  sun: { l: [-.55, .35, .5], pl: '#ffc890', ps: '#70406a', fog: '#e08848', n: 200, f: 1200, lt: '#fff0d8', st: '#e8a8b8', sh: 1 },
+  dusk: { l: [-.7, .42, .55], pl: '#ffcf98', ps: '#70507e', fog: '#e8a060', n: 60, f: 480, lt: '#fff0d8', st: '#dca8c0', sh: 1 },
+  base: { l: [.2, .9, -.35], pl: '#e8ecff', ps: '#6a70a8', fog: '#1c1e52', n: 26, f: 120, lt: '#ffffff', st: '#d8dcff', sh: 0 },
+  hangar: { l: [.32, .85, .32], pl: '#f0f2ff', ps: '#7880b4', fog: '#5a6aa0', n: 34, f: 170, lt: '#ffffff', st: '#e4e6ff', sh: 1 },
+};
+X.mood = n => { const m = MOODS[n]; G.uLight.value.set(...m.l).normalize(); G.uPaintLit.value.set(m.pl); G.uPaintShade.value.set(m.ps); G.uFogCol.value.set(m.fog); G.uFogNear.value = m.n; G.uFogFar.value = m.f; G.uLitTint.value.set(m.lt); G.uShadeTint.value.set(m.st); G.uShadowOn.value = m.sh; };
+
+// ---------- lettering cards ----------
+function word(g, t, x, y, size, step, o) { [...t].forEach((c, i) => ui.letter(g, c, x + i * size * step, y, size, o)); }
+function logo(g, W2, H2, u, t, cx = .5, cy = .3, sc = 1) {
+  const q = ease.out(clamp(t / .5)); g.save(); g.translate(W2 * cx, H2 * cy); g.scale(sc, sc); g.rotate(-.05); g.transform(1, 0, -.13, 1, 0, 0); const s = u * 20 * lerp(2.2, 1, q); g.globalAlpha = q;
+  const ch = ['バ', 'イ', 'バ', 'ー'], st = s * .88; ch.forEach((c, i) => ui.letter(g, c, (i - 2.05) * st, (i % 2) * u * .8, s * (1 - .02 * i), { fill: ['#ff5a3a', '#c80f1c'], ex: '#ffc61a', rim: '#fff6da', ink: '#12081c', depth: .16 }));
+  ui.letter(g, '5', 2.12 * st, -u * .8, s * 1.5, { fill: ['#fff3a0', '#ffb012'], ex: '#c80f1c', rim: '#ffffff', ink: '#12081c', depth: .16 });
+  const q2 = ease.out(clamp((t - .45) / .3)); if (q2 > 0) { g.globalAlpha = q2; g.font = `800 ${u * 7.2}px Barlow`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const s2 = 'V Y B E R   F I V E'; g.lineWidth = u * 2.4; g.strokeStyle = '#12081c'; g.strokeText(s2, -u * 3, u * 16.6); g.fillStyle = '#fff6da'; g.fillText(s2, -u * 3, u * 16.6); } g.restore();
+}
+async function title() {
+  X.mood('dusk'); const c = X.city ??= W.buildCity(); X.use(c.g, X.dome('end', { vTop: .5, y: -10, rot: 1.9 })); const V = X.titleV ??= buildVyber(); X.actor(V); X.root.add(V.root); V.root.visible = true; V.root.rotation.set(0, -.28, 0); V.root.position.set(0, 0, 0); V.wings(1); V.eyes(1); V.rig.set(POSE.akimbo); e.shadowSize = 16; e.shadowFocus.set(0, 5, 0); e.post.fade = 1; X.fade(0, .8);  cam.track(q => { const t = real.t * .12; q.p.set(1.2 + Math.sin(t) * 1.2, 1.2 + Math.sin(t * .7) * .2, 13.2); q.l.set(-4.2, 6.8, 0); q.fov = 52; });
+  const cv = ui.layer((g, t, W2, H2, u) => logo(g, W2, H2, u, t, .3, .36, .78)); const d = document.createElement('div'); d.className = 'title'; d.innerHTML = `<div class="ps">PRESS SPACE</div><div class="ct">ARROWS / WASD move · SPACE action · TAB skip scene · V 4:3 TV frame · F fullscreen · M mute<br>Voices — VOICEVOX: 青山龍星 / ちび式じい / 麒ヶ島宗麟 / 剣崎雌雄 / 中部つるぎ / 白上虎太郎</div>`; ui.root.append(d);
+  A.music('theme', { vol: .9 }); const t0 = real.t; await k.until(() => input.hit('ok') || input.hit('skip') || (AUTO && real.t - t0 > 3)); input.hits.clear(); A.resume(); A.sfx('ok'); A.say('t1'); A.music('theme', { vol: .9 }); X.flash('#fff', .8, .4); V.rig.to(POSE.roar, .2, 'back'); e.addShake(.5); await k.wait(1.0); await X.fade(1, .35); d.remove(); cv.off(); V.root.visible = false;
+}
+async function episodeCard() {
+  X.mood('red'); X.use(X.city.g, X.dome('red', { vTop: .5, y: -10 })); X.smokes(true); const g0 = X.enemy; X.actor(g0); X.root.add(g0.root); g0.root.visible = true; g0.root.position.set(6, 0, -2); g0.root.rotation.set(0, -.45, 0); g0.rig.set(EPOSE.roar); g0.phase2(0); e.post.postcard = 1; e.post.fade = 0; X.flash('#fff', .8, .3); A.music(null, { fade: .1 }); A.music('titlecard', { loop: false, fade: .01 }); g0.root.position.set(8.4, 0, -2); cam.cut([0, 2, 17.5], [1.2, 6.4, 0], 48); cam.move([-.4, 2, 16], [1.6, 6.6, 0], 6, 'lin'); await X.cine(async () => {
+    k.wait(1.7).then(() => A.say('n2')); const l = ui.layer((g, t, W2, H2, u) => { const q = clamp(t / .25); g.globalAlpha = q; g.fillStyle = 'rgba(30,6,20,.0)'; const o = { fill: ['#fff6da', '#fff0c0'], ex: '#a01018', rim: '#e2231a', ink: '#12060c', depth: .09 }; g.save(); g.translate(W2 * .055, H2 * .15); word(g, '第14話', u * 5, 0, u * 7.5, .92, { ...o, rim: '#12060c' }); g.restore(); const a = '炎の都市!!', b = '必殺スターブレード'; const rv = (s, x, y, sz, st, t0) => [...s].forEach((c, i) => { const p = clamp((t - t0 - i * .06) / .14); if (p > 0) { g.globalAlpha = p; ui.letter(g, c, x + i * sz * st, y, sz * lerp(1.8, 1, ease.in2(p)), o); } }); rv(a, W2 * .085, H2 * .42, u * 17, .95, .5); rv(b, W2 * .08, H2 * .67, u * 12.5, .93, 1.5); g.globalAlpha = clamp((t - 2.4) / .3); g.font = `800 ${u * 5}px Barlow`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = u * 1.8; g.strokeStyle = '#12060c'; const s = 'EPISODE 14 — CITY IN FLAMES! UNLEASH THE STAR BLADE!'; g.strokeText(s, W2 * .055, H2 * .865); g.fillStyle = '#ffd23a'; g.fillText(s, W2 * .055, H2 * .865); }); await k.wait(6.2); await X.fade(1, .25); l.off(); }); e.post.postcard = 0; g0.root.visible = false;
+}
+async function results() {
+  const S = clamp(X.sync), r = S >= .9 ? 'S' : S >= .75 ? 'A' : S >= .5 ? 'B' : 'C'; k.wait(.5).then(() => A.say('n4')); const l = ui.layer((g, t, W2, H2, u) => { g.fillStyle = `rgba(20,4,16,${.45 * clamp(t)})`; g.fillRect(0, 0, W2, H2); const o = { fill: ['#fff6da', '#ffe08a'], ex: '#a01018', rim: '#e2231a', ink: '#12060c', depth: .1 };['つ', 'づ', 'く'].forEach((c, i) => { const p = clamp((t - .3 - i * .22) / .18); if (p > 0) { g.globalAlpha = p; ui.letter(g, c, W2 * .64 + i * u * 23, H2 * .3, u * 22 * lerp(1.7, 1, ease.in2(p)), o); } }); g.globalAlpha = clamp((t - 1.2) / .3); g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const T = (s, x, y, z, c = '#fff', f = 'Barlow', wt = 800) => { g.font = `${wt} ${u * z}px ${f}`; g.lineWidth = u * z * .34; g.strokeStyle = '#12060c'; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); }; T('TO BE CONTINUED', W2 * .66, H2 * .48, 5, '#ffd23a'); g.globalAlpha = clamp((t - 1.8) / .3); T('MISSION REPORT', W2 * .07, H2 * .2, 4.4, '#ffd23a'); T(`Launch sync   ${Math.round(S * 100)}%`, W2 * .07, H2 * .31, 5); T(`Saucers downed   ${X.kills}`, W2 * .07, H2 * .39, 5); T(`Star Blade shout   ${{ perfect: 'BURNING!!', good: 'GOOD' }[X.finGrade] ?? 'OK'}`, W2 * .07, H2 * .47, 5); T('RANK', W2 * .43, H2 * .2, 4.4, '#ffd23a'); ui.letter(g, r, W2 * .463, H2 * .37, u * 22, { fill: ['#fff3a0', '#ffb012'], ex: '#c80f1c' }); g.globalAlpha = clamp((t - 2.8) / .3); T('NEXT TIME:', W2 * .07, H2 * .72, 4, '#ffd23a'); T('“The Demon Beneath the Sea! Drill Vyber, Dive!”', W2 * .07, H2 * .795, 5.4); if (Math.floor(t * 1.6) % 2 && t > 4) T('PRESS SPACE', W2 * .07, H2 * .9, 3.6, '#ffffff'); }); const t0 = k.t; if (AUTO) window.DONE = 1; await k.until(() => k.t - t0 > 3.5 && input.hit('ok')); A.sfx('ok'); await X.fade(1, .5); l.off(); e.post.postcard = 0; A.music(null);
+}
+
+// ---------- boot ----------
+let tv = false; function layout() { const w = innerWidth, h = innerHeight, r = tv ? 4 / 3 : Math.min(2.1, Math.max(4 / 3, w / h)); let W2 = w, H2 = w / r; if (H2 > h) { H2 = h; W2 = h * r; } const s = $('#stage'); s.style.width = W2 + 'px'; s.style.height = H2 + 'px'; e.resize(W2, H2); ui.resize(W2, H2, Math.min(devicePixelRatio || 1, 2)); }
+addEventListener('resize', layout); layout();
+
+async function step(dt) {
+  input.tick(); if (input.hit('tv')) { tv = !tv; layout(); } if (input.hit('full')) document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); if (input.hit('mute') && A.master) A.master.gain.value = A.master.gain.value ? 0 : .9;
+  if (input.hit('skip') && X.canSkip) { X.skipping = ui.skipping = A.skip = true; A.hush(); }
+  A.tick(); real.tick(dt); if (X.skipping) { for (let i = 0; i < 40 && X.skipping; i++) { k.tick(1 / 20); X.fx.update(1 / 20); await 0; await 0; await 0; } for (const a of X.actors) a.rig?.update(.1); } else { k.tick(dt * k.scale); X.fx.update(dt); for (const a of X.actors) a.rig?.update(dt); }
+  await 0; ui.tick(dt); cam.update(dt, real.t); e.render(dt);
+}
+let last = 0, busy = false, slow = 0; async function frame(t) { requestAnimationFrame(frame); if (busy || window.MANUAL) return; busy = true; const dt = Math.min(.05, (t - last) / 1000 || .016) * SPEED; const rdt = (t - last) / 1000; last = t; try { await step(dt); } catch (er) { console.error(er); } busy = false;
+  // adaptive resolution keeps the action smooth on modest GPUs
+  if (rdt < .2) { slow = lerp(slow, rdt, .03); if (slow > .024 && e.quality > .55 && real.t - (X.qT ?? 0) > 2.5) { e.quality *= .86; X.qT = real.t; slow = .016; layout(); } } }
+window.STEP = step;
+
+(async () => {
+  const ld = document.createElement('div'); ld.className = 'load gauge'; ld.innerHTML = '<div style="margin-bottom:1em;letter-spacing:.2em">LOADING FILM...</div><div class="t"><i style="transform:scaleX(0)"></i></div>'; ui.root.append(ld); const pr = [0, 0, 0], up = () => ld.querySelector('i').style.transform = `scaleX(${(pr[0] + pr[1] + pr[2]) / 3})`;
+  await Promise.all([...['Dela', 'Dela Gothic One', 'Reggae', 'Zen'].map(f => document.fonts.load(`40px "${f}"`, 'バイ5薬')), document.fonts.load('800 40px Barlow'), document.fonts.load('700 40px Barlow'), document.fonts.load('600 40px BarlowR')]);
+  const imgs = []; for (const s of ['cutA', 'cutB', 'cutC', 'pilot', 'riki', 'prof', 'nagisa', 'villain', 'kid', 'grit']) for (let i = 0; i < 3; i++) imgs.push(`${s}_${i}`); for (const s of ['Bnagisa', 'Bprof', 'Briki', 'Bvillain']) for (let i = 0; i < 3; i++) imgs.push(`${s}_${i}`); imgs.push('eyes_0', 'bg_command_0', 'bg_throne_0');
+  const T = ['day', 'red', 'end']; let n = 0; await Promise.all([loadImages(imgs, p => { pr[0] = p; up(); }), A.load(p => { pr[1] = p; up(); }), ...T.map(async t => { try { tex[t] = await W.loadTex(`vyber5-ep14/assets/img/sky_${t}.webp`); } catch { console.warn('tex', t); } pr[2] = ++n / T.length; up(); })]); tex.end ??= tex.red;
+  ld.remove(); e.post.fade = 1; last = performance.now(); requestAnimationFrame(frame); window.READY = 1; window.go = () => { };
+  const from = qs.get('scene'), order = ['title', 'prologue', 'card', 'base', 'chute', 'ignition', 'flight', 'docking', 'battle', 'epilogue', 'results'];
+  const run = { title, prologue: () => L.prologue(X), card: episodeCard, base: () => L.base(X), chute: () => L.chute(X), ignition: () => L.ignition(X), flight: () => L.flight(X), docking: () => L.docking(X), battle: () => battle(X), epilogue: () => epilogue(X), results };
+  if (from) { X.sync = +(qs.get('sync') || .6); X.at = qs.get('at'); const { buildPilot, buildJet } = await import('./vyber.js'); X.pilot ??= buildPilot(); X.jet ??= buildJet(); X.enemy ??= buildGildora(); X.city ??= W.buildCity(); if (order.indexOf(from) > 7) { X.vyber = buildVyber(); } if (['chute', 'ignition', 'flight', 'docking'].includes(from)) A.music('launch'); }
+  let i = Math.max(0, order.indexOf(from)); while (true) { for (; i < order.length; i++) { X.sceneName = order[i]; window.SCENE = order[i]; X.canSkip = ['chute', 'ignition', 'flight'].includes(order[i]); try { await run[order[i]](); } catch (er) { console.error('scene ' + order[i], er.stack || er); } X.skipHit(); if (order[i] === 'title') { X.sync = 0; X.kills = 0; } } i = 0; X.vyber = null; }
+})();

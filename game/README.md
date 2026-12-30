@@ -66,6 +66,7 @@ URL extras: `?auto` lets the game play itself, `?scene=battle` (title, prologue,
 
 * `js/vyber_e.js`, `js/vyber_body.js`, `js/dock.js` — Vyber 5, the Hawk and the docking. `js/vehicles.js` — Swallow and Drill. `js/beast.js` — Gildora.
 * `js/human_build.js` sculpts Riki; `node tools/bake_human.mjs` (run in `vyber5-ep14`) turns it into `assets/models/riki.bin.gz`; `js/human.js` skins and animates it.
+* `finalelab.html` — test bench with six variants of the finale (`js/finalelab.js`), not part of the episode.
 * Viewers: `robot.html`, `beast.html`, `team.html`, `human.html`, `docktest.html`.
 
 ## Web copy

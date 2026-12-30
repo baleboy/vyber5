@@ -23,11 +23,12 @@ const SH = [
   [6.55, 7.6, [.2, .3, 3.3], [.12, .25, 2.95], [0, .62, .4], [0, .8, .4], 36, 36],
   [7.6, 99, [-2.1, -.4, 4.8], [-1.6, -.9, 6.6], [0, .85, 0], [0, .35, 0], 42, 46],
 ];
-export async function dockFilm(X, V) {
+// lock: start at the moment the nose hits the socket (the player has flown the rest)
+export async function dockFilm(X, V, lock = false) {
   const { k, cam, fx, e } = X; X.mood('day'); G.uFogNear.value = 200; G.uFogFar.value = 2000; const sea = X.filmSea ??= (() => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), waterMat('#2f86b8', '#8fd0e8', .02)); m.rotation.x = -Math.PI / 2; m.position.y = -48.4; g.add(m); return g; })();
   X.use(sea, X.dome('day', { vTop: 1.12, y: -230, rot: 3.1 })); V.reset(); V.root.visible = true; V.root.rotation.set(0, 0, 0); X.root.add(V.root); V.root.scale.setScalar(S / HEAD_K); V.root.position.set(0, -J.neck * S / HEAD_K, 0); V.rig.idle = 0; V.rig.set({ ...V.rig.target }); const jet = V.jet, neck = V.b.neck, rest = neck.userData.rest.y; e.shadowSize = 13; e.shadowFocus.set(0, 3, 0); V.eyes(0);
   const H = (...p) => V.head.root.localToWorld(v3(...p)), fl = burners(X, jet, jet.b.nac, [[.175, .035, -.43], [-.175, .035, -.43]], { len: 1, w: .08 }), beams = [[-.2, .32], [.2, .32], [-.2, .62], [.2, .62]].map(at => { const b = fx.beam(v3(), v3(0, 1, 0), .09, { col: '#2f8cff', core: '#c8f0ff', zig: .2 }); b.at = at; return b; });
-  let t = 0, beamA = 0;
+  let t = lock ? C.lock - .004 : 0, beamA = 0;
   const pose = () => {
     const j = jet.root, u = clamp(1 - togo(t) / LEN), g = path.getTangentAt(Math.min(u, .9999)); j.position.copy(path.getPointAt(u)); const st = seg(t, C.over + .2, C.over + .6); j.rotation.order = 'YXZ'; j.rotation.set(lerp(Math.atan2(-g.y, Math.max(0, Math.hypot(g.x, g.z))), SEAT.rx, st), Math.atan2(g.x, Math.max(.05, g.z)) * (1 - st), Math.PI * 2 * seg(t, .15, 1.15) + (t < C.lock ? Math.sin(t * 40) * .012 * st : 0));
     jet.crest(seg(t, C.crest, C.clack, ease.in2)); jet.engines(seg(t, C.crest, C.clack)); jet.seat(seg(t, C.seat, C.level, ease.io)); const burn = t < C.lock ? lerp(1.0, 1.6, seg(t, C.over, 1.8)) : Math.max(0, 1 - (t - C.lock) * 5) * .8; jet.burn(clamp(burn * 1.4)); fl.set(burn);

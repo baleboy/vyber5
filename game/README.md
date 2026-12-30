@@ -40,6 +40,7 @@ A gamepad works too (stick or d-pad, A).
   * *Hell-Core Blaster* (true form) — hold SPACE for each pulse and let go in between, or the barrier burns out.
 * **It learns** — use the same weapon twice running and it is harder to land (more acid, reversed arrows, a faster core). Mix them.
 * **Shout** — SPACE as the ring closes, for the team attack and the final blow.
+* **The finish is yours** (`js/finale.js`): fly under the tumbling Star Blade and close the hand on the hilt; dive at the core and keep off the red lines that show where the next blast will pass; then, with time standing still, turn the blade onto the glowing seam and cut. A missed catch or a bad cut comes round again, and the third time the machine helps, but the rank remembers. A clean dive leaves more time for the cut.
 * **Chest armor** — Gildora starts with four plates, shown under its name. They deflect beams. A Spiral Knuckle that lands breaks one, or two while its guard is open. When they are gone the beast shows its true form. The red core behind the armor hates the Photon Blazer. Thunder numbs the beast, so its next blow does half the damage, and shorts out a charging Hell-Core.
 * **Weak-point hit** — gives you one more action in the same turn.
 * **Call Nagisa** — the Swallow strafes Gildora; it rears up and bares its weak point for your next attack. Does not use the turn.

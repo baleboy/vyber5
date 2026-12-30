@@ -24,7 +24,8 @@ Press Cmd+Shift+R, or use a port of its own: `python3 -m http.server 8056`.
 
 A gamepad works too (stick or d-pad, A).
 
-* **Launch** — rings, switches, thrust, saucers and docking fill LAUNCH SYNC. It sets your starting Fighting Spirit, and a sync of 80% or more adds 15% attack power.
+* **Scramble** — one unbroken take from the corridor to the cockpit (`js/scramble.js`). Run and steer to the chute, press SPACE when the ring closes to grab the grips and swing in. In the chute, rings fill LAUNCH SYNC and arrows give speed; nothing is in the way. SPACE at the edge kicks off, and a well-timed, fast jump goes higher. Riki changes into the suit in mid-air, then skydives: arrows steer against the wind, SPACE plus a direction does a trick (barrel roll, dive roll, back flip, or a somersault with no direction), and staying over the Hawk's marker earns a clean landing.
+* **Launch** — grips, rings, jump, tricks, landing, switches, thrust, saucers and docking fill LAUNCH SYNC. It sets your starting Fighting Spirit, and a sync of 80% or more adds 15% attack power.
 * **Shout** — press Space as the ring closes when Riki calls the weapon. A Burning Shout hits hardest.
 * **Guard** — same timing when the enemy strikes. A perfect guard cuts the damage to 12%.
 * **Chest armor** — Gildora starts with four plates, shown under its name. They deflect beams. A Spiral Knuckle breaks one, or two while its guard is open. When they are gone the beast shows its true form. The red core behind the armor hates the Photon Blazer. Thunder numbs the beast, so its next blow does half the damage, and shorts out a charging Hell-Core.

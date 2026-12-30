@@ -8,6 +8,7 @@ import * as W from './world.js';
 import { makeVyber, makeHawk, makeBeast, makeSwallow, makeDrill, makeRiki, glassTick, burners, VP, EP, DPOSE } from './cast.js';
 import { loadHuman } from './human.js';
 import * as L from './launch.js';
+import { scramble } from './scramble.js';
 import { battle, epilogue } from './battle.js';
 
 const qs = new URLSearchParams(location.search), $ = s => document.querySelector(s);
@@ -42,10 +43,14 @@ const MOODS = {
   red: { l: [-.5, .62, .6], pl: '#ffb98a', ps: '#5a3a68', fog: '#c0503c', n: 50, f: 420, lt: '#fff0dc', st: '#e0b0cc', sh: 1 },
   sun: { l: [-.55, .35, .5], pl: '#ffc890', ps: '#70406a', fog: '#e08848', n: 200, f: 1200, lt: '#fff0d8', st: '#e8a8b8', sh: 1 },
   dusk: { l: [-.7, .42, .55], pl: '#ffcf98', ps: '#70507e', fog: '#e8a060', n: 60, f: 480, lt: '#fff0d8', st: '#dca8c0', sh: 1 },
+  silo: { l: [-.1, .92, -.3], pl: '#f0f4ff', ps: '#7078b0', fog: '#3a4690', n: 70, f: 430, lt: '#ffffff', st: '#dcdfff', sh: 0 },
   base: { l: [.2, .9, -.35], pl: '#e8ecff', ps: '#6a70a8', fog: '#1c1e52', n: 26, f: 120, lt: '#ffffff', st: '#d8dcff', sh: 0 },
   hangar: { l: [.32, .85, .32], pl: '#f0f2ff', ps: '#7880b4', fog: '#5a6aa0', n: 34, f: 170, lt: '#ffffff', st: '#e4e6ff', sh: 1 },
 };
 X.mood = n => { const m = MOODS[n]; G.uLight.value.set(...m.l).normalize(); G.uPaintLit.value.set(m.pl); G.uPaintShade.value.set(m.ps); G.uFogCol.value.set(m.fog); G.uFogNear.value = m.n; G.uFogFar.value = m.f; G.uLitTint.value.set(m.lt); G.uShadeTint.value.set(m.st); G.uShadowOn.value = m.sh; };
+
+// slide from one mood to another within a shot
+{ const c0 = new THREE.Color(), c1 = new THREE.Color(), a = v3(), b = v3(); X.moodMix = (m, n, q) => { const A0 = MOODS[m], B0 = MOODS[n], C = (u, k) => u.value.copy(c0.set(A0[k])).lerp(c1.set(B0[k]), q); G.uLight.value.copy(a.set(...A0.l).normalize().lerp(b.set(...B0.l).normalize(), q)).normalize(); C(G.uPaintLit, 'pl'); C(G.uPaintShade, 'ps'); C(G.uFogCol, 'fog'); C(G.uLitTint, 'lt'); C(G.uShadeTint, 'st'); G.uFogNear.value = lerp(A0.n, B0.n, q); G.uFogFar.value = lerp(A0.f, B0.f, q); }; }
 
 // ---------- lettering cards ----------
 function word(g, t, x, y, size, step, o) { [...t].forEach((c, i) => ui.letter(g, c, x + i * size * step, y, size, o)); }
@@ -77,7 +82,7 @@ addEventListener('resize', layout); layout();
 async function step(dt) {
   input.tick(); if (input.hit('tv')) { tv = !tv; layout(); } if (input.hit('full')) document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); if (input.hit('mute') && A.master) A.master.gain.value = A.master.gain.value ? 0 : .9;
   if (input.hit('skip') && X.canSkip) { X.skipping = ui.skipping = A.skip = true; A.hush(); }
-  A.tick(); real.tick(dt); if (X.skipping) { for (let i = 0; i < 40 && X.skipping; i++) { k.tick(1 / 20); X.fx.update(1 / 20); await 0; await 0; await 0; } for (const a of X.actors) { a.tick ? a.tick(.1) : a.rig?.update(.1); } } else { k.tick(dt * k.scale); X.fx.update(dt); for (const a of X.actors) { a.tick ? a.tick(dt) : a.rig?.update(dt); } }
+  real.tick(dt); if (X.skipping) { for (let i = 0; i < 40 && X.skipping; i++) { k.tick(1 / 20); X.fx.update(1 / 20); await 0; await 0; await 0; } for (const a of X.actors) { a.tick ? a.tick(.1) : a.rig?.update(.1); } } else { k.tick(dt * k.scale); X.fx.update(dt); for (const a of X.actors) { a.tick ? a.tick(dt) : a.rig?.update(dt); } }
   await 0; ui.tick(dt); cam.update(dt, real.t); glassTick(e); e.render(dt);
 }
 let last = 0, busy = false, slow = 0; async function frame(t) { requestAnimationFrame(frame); if (busy || window.MANUAL) return; busy = true; const dt = Math.min(.05, (t - last) / 1000 || .016) * SPEED; const rdt = (t - last) / 1000; last = t; try { await step(dt); } catch (er) { console.error(er); } busy = false;
@@ -92,7 +97,7 @@ window.STEP = step;
   const T = ['day', 'red', 'end']; let n = 0; await Promise.all([loadHuman(), loadImages(imgs, p => { pr[0] = p; up(); }), A.load(p => { pr[1] = p; up(); }), ...T.map(async t => { try { tex[t] = await W.loadTex(`vyber5-ep14/assets/img/sky_${t}.webp`); } catch { console.warn('tex', t); } pr[2] = ++n / T.length; up(); })]); tex.end ??= tex.red;
   ld.remove(); e.post.fade = 1; last = performance.now(); requestAnimationFrame(frame); window.READY = 1; window.go = () => { };
   const from = qs.get('scene'), order = ['title', 'prologue', 'card', 'base', 'chute', 'ignition', 'flight', 'docking', 'battle', 'epilogue', 'results'];
-  const run = { title, prologue: () => L.prologue(X), card: episodeCard, base: () => L.base(X), chute: () => L.chute(X), ignition: () => L.ignition(X), flight: () => L.flight(X), docking: () => L.docking(X), battle: () => battle(X), epilogue: () => epilogue(X), results };
+  const run = { title, prologue: () => L.prologue(X), card: episodeCard, base: () => L.base(X), chute: () => scramble(X), ignition: () => L.ignition(X), flight: () => L.flight(X), docking: () => L.docking(X), battle: () => battle(X), epilogue: () => epilogue(X), results };
   if (from) { X.sync = +(qs.get('sync') || .6); X.at = qs.get('at'); X.city ??= W.buildCity(); if (['chute', 'ignition', 'flight', 'docking'].includes(from)) A.music('launch'); }
   let i = Math.max(0, order.indexOf(from)); while (true) { for (; i < order.length; i++) { X.sceneName = order[i]; window.SCENE = order[i]; X.canSkip = ['chute', 'ignition', 'flight'].includes(order[i]); ui.play = order[i] === 'flight'; try { await run[order[i]](); } catch (er) { console.error('scene ' + order[i], er.stack || er); } X.skipHit(); if (order[i] === 'title') { X.sync = 0; X.kills = 0; } } i = 0; }
 })();

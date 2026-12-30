@@ -139,3 +139,5 @@ html,body{touch-action:none;-webkit-user-select:none;user-select:none;overscroll
 .fall{position:absolute;left:0;right:0;top:9%;text-align:center;font:calc(var(--u)*10)/1 Bowl,Barlow;color:#fff;-webkit-text-stroke:calc(var(--u)*2) var(--red);paint-order:stroke fill;transform:rotate(-4deg);animation:stampin .3s}
 @keyframes stampin{0%{transform:rotate(-4deg) scale(2.4);opacity:0}}
 .ehud .st{font-size:calc(var(--u)*3)}.ehud .st b,.ehud .st i{font-size:1.25em}
+
+.stamp.trick{left:24%;top:66%;font-size:calc(var(--u)*6.4);-webkit-text-stroke-width:calc(var(--u)*1.7);color:#c9fff0}

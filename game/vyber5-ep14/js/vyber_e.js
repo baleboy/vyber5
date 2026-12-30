@@ -1,12 +1,13 @@
 // VYBER 5, design "E" (see art/robot/vyber_E2.png): head with a docking slot, and the Hawk that fills it.
 // Units match vyber.js: the head sits on the 'neck' bone, face towards +Z. The jet flies nose +Z.
+import { humanReady, buildRikiSeat } from './human.js';
 import { THREE, fxMaterial } from './engine.js';
 import { Loft, loft, panel, plate, cyl, ball, box, horn, Kit, paint } from './geo.js';
 
 const PI = Math.PI, rad = d => d * PI / 180, spow = (v, e) => Math.sign(v) * Math.abs(v) ** e;
 export const PAL_E = {
   black: paint('#2b3036', '#0f1114', .4), black2: paint('#272c31', '#0b0c0f', .6), steel: paint('#c2c9cc', '#79858c', .6), steel2: paint('#9aa3a8', '#566168', .5), dark: paint('#4d565c', '#20252a', .6), face: paint('#b3babd', '#6c777e', .3), face2: paint('#87929a', '#4c565e', .3), slate: paint('#5b666d', '#343c43', .55),
-  red: paint('#d23a2b', '#8a211f', .6), gold: paint('#e6b554', '#a06a2e', .6), cape: paint('#8a2b33', '#501a21', .15), cape2: paint('#74262d', '#46171d', .1), dome: paint('#e8a035', '#a8611f', .95), gem: paint('#3a86bd', '#173f63', 1), ink: paint('#15141f', '#08070f', 0), matte: paint('#2b3036', '#0f1114', 0), eye: paint('#4a4230', '#241f1a', 0, 1, .8), lamp: paint('#29405a', '#152238', 0, 3, 1),
+  red: paint('#d23a2b', '#8a211f', .6), redV: paint('#d23a2b', '#8a211f', .6, 2, 1), gold: paint('#e6b554', '#a06a2e', .6), cape: paint('#8a2b33', '#501a21', .15), cape2: paint('#74262d', '#46171d', .1), dome: paint('#e8a035', '#a8611f', .95), gem: paint('#3a86bd', '#173f63', 1), ink: paint('#15141f', '#08070f', 0), matte: paint('#2b3036', '#0f1114', 0), eye: paint('#4a4230', '#241f1a', 0, 1, .8), lamp: paint('#29405a', '#152238', 0, 3, 1),
   skin: paint('#f6c39a', '#c9805f', 0), amber: paint('#f0a63c', '#b8661c', .3), white: paint('#eef1f5', '#93a2c6', .35), scarf: paint('#ffd23a', '#c98a1e', 0),
   glass: paint('#7e9db4', '#33485f', .9), fire: paint('#5a3a30', '#2a1a1c', 0, 4, 1),
 };
@@ -137,8 +138,8 @@ export function buildJetE() {
   const gg = loft([[-.03, .04, .04], [.02, .13, .15], [.11, .178, .215], [.23, .186, .228], [.33, .165, .2], [.42, .1, .125], [.47, .012, .012]], { seg: 36 }); gg.rotateX(PI / 2);
   J.glass = new THREE.Mesh(gg, fxMaterial(`in vec3 vN; in vec3 vP; void main(){ vec3 V=normalize(cameraPosition-vW), N=normalize(vN); float f=1.-abs(dot(N,V)); float s=vP.x*.75+vP.z*.6; float st=step(.0,s)*step(s,.045)+step(.075,s)*step(s,.092); st*=step(.02,vP.y); float e=smoothstep(.62,.9,f); vec3 c=mix(vec3(.55,.82,.95),vec3(.9,.98,1.),st); c=mix(c,vec3(.16,.3,.45),e*.6); o=vec4(c,max(.13+.45*e,st*.5)); }`, {}, { add: false, vert: `out vec2 vUv; out vec3 vW; out vec3 vN; out vec3 vP; void main(){ vUv=uv; vP=position; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*w; }` }));
   J.glass.material.side = THREE.FrontSide; J.glass.matrixAutoUpdate = false; J.glass.renderOrder = 2; J.glass.frustumCulled = false; J.sync = () => J.glass.matrix.copy(b.body.matrixWorld);
-  J.pilot = buildRikiE(); b.body.add(J.pilot.root); J.pilot.root.position.set(0, .0, .215); J.pilot.root.scale.setScalar(.098);
-  J.crest = a => { b.fin.rotation.x = rad(72) * (1 - a); }; J.engines = a => { b.nac.position.z = .1 * a; }; J.seat = a => { J.pilot.root.rotation.x = -PI / 2 * a; };
+  J.pilot = humanReady() ? buildRikiSeat() : buildRikiE(); J.visor = J.pilot.visor; b.body.add(J.pilot.root); J.pilot.root.position.set(0, .0, .215); J.pilot.root.scale.setScalar(.098);
+  J.crest = a => { b.fin.rotation.x = rad(72) * (1 - a); }; J.engines = a => { b.nac.position.z = .1 * a; }; J.seat = a => { J.pilot.root.rotation.x = -PI / 2 * a; J.pilot.legs?.(a); };
   J.burn = a => k.emis(undefined, undefined, undefined, a); J.crest(0); J.engines(0); J.seat(0); return J;
 }
 

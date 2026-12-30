@@ -20,9 +20,17 @@ const col = c => new THREE.Color(c);
 const TG = ['#4f9a54', '#5fa84a', '#438a58', '#74ad50'];
 function tree(m, x, y, z, s, q) { const c = col(TG[q() * 4 | 0]); for (let i = 0; i < 3; i++) m.geo(new THREE.ConeGeometry(s * (1.05 - i * .27), s * 1.35, 9), c.clone().multiplyScalar(.86 + i * .1), new THREE.Matrix4().compose(v3(x, y + s * (.9 + i * .82), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, q() * 3, 0)), v3(1, 1, 1))); m.box(x, y - .6, z, s * .28, s * .9 + .6, s * .28, col('#7a5640')); }
 
-export function skyDome(tex, { rep = 3, vTop = .62, y = -20, v0 = 0, tint = '#fff', rot = 0 } = {}) {
-  const g = new THREE.SphereGeometry(1500, 48, 24, 0, PI * 2, 0, PI * .56); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < uv.count; i++) { const el = Math.asin(clamp(p.getY(i) / 1500, -1, 1)) / (PI / 2); uv.setXY(i, uv.getX(i) * rep, clamp(v0 + (1 - v0) * Math.max(0, el) / vTop, .002, .998)); }
-  const m = new THREE.Mesh(g, plateMaterial(tex, { color: tint, side: THREE.BackSide })); m.position.y = y; m.rotation.y = rot; m.renderOrder = -100; m.frustumCulled = false; return m;
+// full-circle painted skies (tools/sky_panorama.py); the whole plate, sun included, stands straight ahead (-z) when rot is 0
+export function skyDome(tex, { vTop = .62, y = -20, v0 = 0, tint = '#fff', rot = 0, top = .81 } = {}) {
+  tex.wrapS = THREE.RepeatWrapping; tex.needsUpdate = true;
+  const g = new THREE.SphereGeometry(1500, 72, 24, 0, PI * 2, 0, PI * .56); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < uv.count; i++) { const el = Math.asin(clamp(p.getY(i) / 1500, -1, 1)) / (PI / 2); uv.setXY(i, uv.getX(i) - .25, clamp(v0 + (1 - v0) * Math.max(0, el) / vTop, .002, .998)); }
+  const mt = plateMaterial(tex, { color: tint, side: THREE.BackSide }), t0 = Math.min(vTop * .72, .56);
+  // overhead the plate would pinch to a point: a second, flat projection of the same clouds takes over
+  mt.vertexShader = 'out vec2 vUv; out vec3 vD; void main(){ vUv=uv; vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
+  mt.fragmentShader = `uniform sampler2D map; uniform vec3 uCol; uniform vec2 uOff,uRep; uniform float uGlow; in vec2 vUv; in vec3 vD; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
+    void main(){ vec3 d=normalize(vD); float el=asin(clamp(d.y,-1.,1.))/1.5708, a=smoothstep(${t0.toFixed(3)},${(t0 + .2).toFixed(3)},el); vec3 c=texture(map,vUv*uRep+uOff).rgb;
+      if(a>0.){ vec2 q=d.xz/(d.y+.25); vec2 u=vec2(${top.toFixed(3)}+q.x*.244,.70+.27*sin(q.y*1.7+.6)); c=mix(c,texture(map,u).rgb,a); } o0=vec4(c*uCol,uGlow); o1=vec4(0.,0.,0.,9000.); }`;
+  const m = new THREE.Mesh(g, mt); m.position.y = y; m.rotation.y = rot; m.renderOrder = -100; m.frustumCulled = false; return m;
 }
 
 function facade(style) {
@@ -95,7 +103,7 @@ export function buildChute() {
   const frame = s => { const x = clamp(s / L, 0, 1) * N, i = Math.min(N - 1, x | 0), k = x - i, a = fr[i], b = fr[i + 1]; return { c: a.c.clone().lerp(b.c, k), t: a.t.clone().lerp(b.t, k).normalize(), side: a.side.clone().lerp(b.side, k).normalize(), up: a.up.clone().lerp(b.up, k).normalize() }; };
   const place = (o, s, th, rad) => { const f = frame(s), d = f.up.clone().multiplyScalar(-Math.cos(th)).addScaledVector(f.side, Math.sin(th)); o.position.copy(f.c).addScaledVector(d, rad); const m = new THREE.Matrix4().makeBasis(f.side.clone().multiplyScalar(Math.cos(th)).addScaledVector(f.up, Math.sin(th)), d.clone().negate(), f.t); o.quaternion.setFromRotationMatrix(m); return f; };
   // ribs with lamps
-  const rib = new Kit(); rib.add('root', torus(R - .02, .1, PI * 2, 36), PAL.navy); for (let i = 0; i < 8; i++) { const a = i * PI / 4 + PI / 8; rib.add('root', ball(.13, 1, 1, 10), PAL.fire, { p: [Math.cos(a) * (R - .12), Math.sin(a) * (R - .12), 0] }); } rib.bake(); rib.emis(0, 0, 0, 1.2); const rm = rib.root.children[0]; for (let s = 10; s < L; s += 17) { const m = new THREE.Mesh(rm.geometry, rm.material); m.layers.enable(1); place(m, s, 0, 0); g.add(m); }
+  const rib = new Kit(); rib.add('root', torus(R + .03, .1, PI * 2, 36), paint('#4a57a0', '#2b3474', .3)); for (let i = 0; i < 8; i++) { const a = i * PI / 4 + PI / 8; rib.add('root', box(.3, .3, .24, .05), PAL.navy, { p: [Math.cos(a) * (R - .12), Math.sin(a) * (R - .12), 0] }); } rib.bake(); const rm = rib.root.children[0]; for (let s = 10; s < L; s += 17) { const m = new THREE.Mesh(rm.geometry, rm.material); m.layers.enable(1); place(m, s, 0, 0); g.add(m); }
   const lp = new Kit(); lp.add('root', box(.3, .1, 2.3, .03), PAL.navy); lp.add('root', box(.17, .1, 2.0, .03), paint('#d8fcff', '#a0ecff', .6, 3, 1), { p: [0, .06, 0] }); lp.bake(); lp.emis(0, 0, 1.3, 0); lp.each(u => u.uEmisCol.value[2].set('#6fe6ff')); const lg = lp.root.children[0]; for (let s = 4; s < L; s += 8.5) for (const th of [-1.72, 1.72]) { const m = new THREE.Mesh(lg.geometry, lg.material); m.layers.enable(1); place(m, s, th, R - .05); g.add(m); }
   return { g, L, R, frame, place, tex };
 }
@@ -109,7 +117,12 @@ export function buildHangar() {
   g.add(m.mesh(paintMaterial({ map: wall, vc: 1, rough: .25, scale: .12, side: THREE.DoubleSide, shadow: 1 })));
   // rail and pit
   const k = new Kit(); for (const x of [-1, 1]) { k.add('root', box(.5, .25, 88, .05), PAL.silver, { p: [x * 1.3, .1, 0] }); k.add('root', box(.7, .12, 88, .03), PAL.yellow, { p: [x * 3, .05, 0] }); } for (let i = -10; i <= 10; i++) k.add('root', box(3.4, .16, .7, .03), PAL.dark, { p: [0, .04, i * 4] });
-  for (let i = -5; i <= 5; i++) for (const x of [-1, 1]) { k.add('root', cyl(.34, .34, .12, 12), PAL.fire, { p: [x * 4.6, .02, i * 8] }); k.add('root', box(.2, 1.2, 3, .05), PAL.glow, { p: [x * 11.2, 8, i * 8 + 4] }); }
+  for (let i = -5; i <= 5; i++) for (const x of [-1, 1]) { k.add('root', box(.34, .1, 1.5, .03), PAL.dark, { p: [x * 4.6, .02, i * 8] }); k.add('root', box(.2, 1.2, 3, .05), PAL.glow, { p: [x * 11.2, 8, i * 8 + 4] }); }
+  // walkways along both walls, ladders, fuel tanks, hoses, crates and the overhead crane
+  for (const x of [-1, 1]) { k.add('root', box(2.2, .18, 74, .04), PAL.silver, { p: [x * 10.6, 5.2, 4] }); k.add('root', box(.1, .1, 74, .03), PAL.yellow, { p: [x * 9.55, 6.3, 4] }); k.add('root', box(.07, .07, 74, .02), PAL.yellow, { p: [x * 9.55, 5.8, 4] }); for (let i = -8; i <= 10; i++) k.add('root', box(.09, 1.1, .09, .02), PAL.yellow, { p: [x * 9.55, 5.75, i * 4] }); for (let i = -4; i <= 5; i++) k.add('root', box(.3, 5.4, .3, .04), PAL.dark, { p: [x * 9.7, 2.5, i * 8 - 2] }); for (const z of [-6, 14]) { for (const a of [-.35, .35]) k.add('root', box(.1, 5.4, .1, .02), PAL.yellow, { p: [x * 9.2, 2.6, z + a] }); for (let i = 0; i < 9; i++) k.add('root', box(.08, .08, .7, .02), PAL.yellow, { p: [x * 9.2, .4 + i * .58, z] }); } }
+  for (const [x, z] of [[7.6, -8], [7.6, -10.2], [-7.8, 4.5], [-7.8, 18], [7.8, 21]]) { k.add('root', cyl(.85, .85, 2.3, 20), PAL.red, { p: [x, .05, z] }); k.add('root', cyl(.93, .97, .2, 20), PAL.dark, { p: [x, 0, z] }); k.add('root', cyl(.3, .3, .16, 12), PAL.dark, { p: [x + .3, 2.35, z] }); k.add('root', cyl(.88, .88, .28, 20), PAL.silver, { p: [x, 1.36, z] }); }
+  for (const [x, z, s, y] of [[-7.4, -7, 1.3, 0], [-7.2, -8.6, 1.1, 0], [-7.4, -7.4, .9, 1.3], [7.4, 8, 1.4, 0], [7.8, 9.7, 1.0, 0]]) k.add('root', box(s, s, s, .06), y ? PAL.yellow : PAL.steel ?? PAL.silver, { p: [x, y + s / 2, z] });
+  for (const x of [-1, 1]) k.add('root', box(.5, .5, 80, .05), PAL.yellow, { p: [x * 6.2, 12.6, 0] }); k.add('root', box(13.4, .8, 1.1, .08), PAL.yellow, { p: [0, 12, 12] }); k.add('root', cyl(.13, .13, 4, 8), PAL.dark, { p: [2.4, 8.0, 12] }); k.add('root', box(.7, .5, .7, .08), PAL.red, { p: [2.4, 8.05, 12] }); k.add('root', torus(.42, .12, PI * 1.5, 16), PAL.silver, { p: [2.4, 7.5, 12] });
   // catapult cradle
   k.bone('cradle', 'root', 0, 0, 0); k.add('cradle', box(2.6, .5, 4.6, .1), PAL.red, { p: [0, .45, 0] }); for (const x of [-1, 1]) for (const z of [-1.3, 1.3]) { k.add('cradle', cyl(.16, .16, 1.1, 10), PAL.silver, { p: [x * .8, .6, z] }); }
   k.bone('clampL', 'root', 3.6, 1.3, 0); k.bone('clampR', 'root', -3.6, 1.3, 0); for (const [n, x] of [['clampL', 1], ['clampR', -1]]) { k.add(n, box(2.4, .55, .8, .1), PAL.yellow, { p: [-x * 1.0, 0, 0] }); k.add(n, box(1.2, 1.4, 1.5, .15), PAL.navy, { p: [x * .5, -.2, 0] }); k.add(n, cyl(.5, .5, .5), PAL.red, { p: [x * .5, .5, 0] }); }

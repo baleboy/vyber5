@@ -104,7 +104,7 @@ export function buildVyberE({ docked = true } = {}) {
   two(c, panel(ch, .0, .62, x => Math.max(-.05, (x - .52) * 2.2), x => .36, .07, { nx: 14, ny: 5 }), P.gold, { id: .71 });
   // the great red V, standing off the chest, its ends sweeping up past the neck
   const vz = (x, y) => { const a = Math.abs(x); return 1.34 - .2 * Math.min(a, 1.15) - .45 * Math.max(0, a - 1.15) - .34 * cl(.8 - y); }, vp = { p: [0, 0, 0] };
-  two(c, bend(plate([[0, -.25], [1.15, 1.6], [1.28, 1.93], [1.07, 2.14], [0, .8]], .2, .045), vz), P.red, vp); two(c, bend(plate([[1.27, 1.92], [1.9, 2.42], [1.07, 2.14]], .19, .04), vz), P.red, vp);
+  two(c, bend(plate([[0, -.25], [1.15, 1.6], [1.28, 1.93], [1.07, 2.14], [0, .8]], .2, .045), vz), P.redV, vp); two(c, bend(plate([[1.27, 1.92], [1.9, 2.42], [1.07, 2.14]], .19, .04), vz), P.redV, vp);
   // collar
   { const cf = (o, h) => (u, v) => { const a = (2 * u - 1) * PI, f = Math.max(0, 1 - Math.abs(a) / 1.2), y = 1.6 - .32 * f + h * v; return [(.86 - .2 * v + o) * Math.sin(a), y, .0 + (.72 - .14 * v + o + .14 * f) * Math.cos(a)]; }; k.add(c, solid(cf(.03, .22), .12, 64, 4, [0, 1.6, 0]), P.black, { id: .16 }); }
   // ---- backpack
@@ -118,7 +118,7 @@ export function buildVyberE({ docked = true } = {}) {
     w([[.56, 8.1], [.9, 7.95], [1.14, 7.45], [1.36, 6.8], [1.02, 6.56], [.62, 5.95], [.42, 6.7], [.15, 7.25], [.42, 7.95]], .1, P.cape, 0, .43); w([[1.36, 6.85], [1.72, 5.8], [2.18, 4.5], [1.88, 3.63], [1.5, 4.1], [1.1, 4.6], [.95, 5.2], [.77, 5.75], [.62, 5.98], [1.02, 6.6]], .09, P.cape2, 0, .45); w([[2.18, 4.5], [2.54, 3.2], [2.72, 1.97], [2.42, 2.65], [2.2, 3.1], [1.88, 3.66]], .1, P.cape, 0, .47);
     k.add('wing' + S, box(.42, .5, .3, .06), P.cape2, { p: [-.05, -.02, .06], r: [0, 0, sx * .35] });
   }
-  k.bake({ hi: .52 }); const b = k.bones, V = { kit: k, root: k.root, b };
+  k.bake({ hi: .52 }); k.each(u => u.uEmisCol.value[1].set('#ff9a3a')); const b = k.bones, V = { kit: k, root: k.root, b };
   V.head = buildHeadE(); V.head.root.scale.setScalar(HEAD_K); b.neck.add(V.head.root); V.jet = buildJetE(); V.head.root.add(V.jet.root); V.jet.root.position.copy(SEAT.p); V.jet.root.rotation.x = SEAT.rx;
   V.dock = a => { V.jet.root.visible = V.jet.glass.visible = !!a; V.jet.crest(1); V.jet.engines(1); V.jet.seat(1); V.jet.burn(0); }; V.dock(docked);
   // the shoulder shells follow the arms only part of the way

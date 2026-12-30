@@ -99,6 +99,7 @@ html,body{height:100%;background:#050308;overflow:hidden;color:#fff;font-family:
 .ban{position:absolute;left:0;right:0;top:calc(var(--u)*15);height:calc(var(--u)*13);transform:rotate(-3deg) scaleX(1.05);animation:ban .2s cubic-bezier(.2,1.3,.4,1)}
 .ban .b{position:absolute;inset:0;background:#2b0b44;clip-path:polygon(0 14%,100% 0,100% 88%,0 100%);outline:0}
 .ban .n{position:absolute;left:0;right:0;top:calc(var(--u)*2.2);text-align:center;font:calc(var(--u)*6)/1 Dela;color:#e8ffb0;letter-spacing:.06em}
+.ban .n,.ban .e{white-space:nowrap}
 .ban .e{position:absolute;left:0;right:0;top:calc(var(--u)*8.6);text-align:center;font:800 calc(var(--u)*3)/1 Barlow;letter-spacing:.22em;color:#fff}
 @keyframes ban{from{transform:rotate(-3deg) scaleX(1.05) scaleY(0)}}
 
@@ -116,3 +117,25 @@ html,body{height:100%;background:#050308;overflow:hidden;color:#fff;font-family:
 .dlg.nf .pt{display:none}.dlg.nf{left:calc(var(--u)*-6)}
 #ui.cut .stamp{left:31%;top:9%;font-size:calc(var(--u)*7.6)}
 #ui.nohud .lh,#ui.nohud .sync,#ui.nohud .hint,#ui.nohud .skip{opacity:0!important}
+
+/* touch stick */
+html,body{touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.knob{position:fixed;width:calc(var(--r)*2);height:calc(var(--r)*2);margin:calc(var(--r)*-1) 0 0 calc(var(--r)*-1);border:3px solid rgba(255,246,226,.55);border-radius:50%;opacity:0;pointer-events:none;z-index:50}
+.knob.on{opacity:1}.knob i{position:absolute;left:50%;top:50%;width:38%;height:38%;margin:-19% 0 0 -19%;border-radius:50%;background:rgba(255,201,23,.8)}
+/* calls to friends in the battle menu */
+.menu .it.call .bg{background:#3a2050}.menu .it.call.g .bg{background:#1c3260}.menu .it.call .co{color:#ffd23a}
+.menu .it.call.no .co{color:#b8a8c0}
+.stamp.low{top:80%}
+.dlg.mini{transform-origin:0 100%;transform:scale(.66)!important}
+.menu.many .it{height:calc(var(--u)*6.9)}.menu.many .it .nm{top:calc(var(--u)*.95);font-size:calc(var(--u)*2.6)}.menu.many .it .en{top:calc(var(--u)*3.65);font-size:calc(var(--u)*2)}.menu.many .it .co{top:calc(var(--u)*1.8);font-size:calc(var(--u)*3)}.menu.many .hd{margin-bottom:calc(var(--u)*2)}.menu.many .it.sel::before{top:calc(var(--u)*-1.6);left:calc(var(--u)*2)}.menu.many .desc{margin-top:calc(var(--u)*.8)}
+/* English first in the command menu: it is what the player reads in a hurry */
+.menu .it .en{top:calc(var(--u)*1.2);font-size:calc(var(--u)*3.5);letter-spacing:.02em;color:#fff}.menu .it .nm{top:calc(var(--u)*5);font:calc(var(--u)*2.1)/1 Zen;color:#d8c8e4}.menu .it.sel .en{color:#fff}.menu .it.sel .nm{color:#ffe7a8}
+.menu.many .it .en{top:calc(var(--u)*.9);font-size:calc(var(--u)*3)}.menu.many .it .nm{top:calc(var(--u)*3.75);font-size:calc(var(--u)*1.75)}.it.lock .nm{letter-spacing:.3em}
+.ehud .n{font:calc(var(--u)*3.4)/1.2 Zen;-webkit-text-stroke:calc(var(--u)*.8) #3a0f55}.ehud .n small{font-size:calc(var(--u)*3.4);color:#fff}
+.ehud .st b{color:#ffd23a;letter-spacing:.12em}.ehud .st i{color:#6a5a78;font-style:normal;letter-spacing:.12em}
+/* the grade must stay readable on a red helmet */
+.cut .stamp{top:12%;left:44%;color:#ffe23a;-webkit-text-stroke:calc(var(--u)*2.4) #14060e;font-size:calc(var(--u)*8)}.cut .stamp.perfect{color:#ffe23a;-webkit-text-stroke-color:#14060e}
+.sync.pop{animation:pop .3s}@keyframes pop{30%{transform:scale(1.09);filter:brightness(1.6)}}
+.fall{position:absolute;left:0;right:0;top:9%;text-align:center;font:calc(var(--u)*10)/1 Bowl,Barlow;color:#fff;-webkit-text-stroke:calc(var(--u)*2) var(--red);paint-order:stroke fill;transform:rotate(-4deg);animation:stampin .3s}
+@keyframes stampin{0%{transform:rotate(-4deg) scale(2.4);opacity:0}}
+.ehud .st{font-size:calc(var(--u)*3)}.ehud .st b,.ehud .st i{font-size:1.25em}

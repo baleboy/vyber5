@@ -93,7 +93,7 @@ addEventListener('keydown', ev => { if (ev.target.tagName === 'BUTTON' && (ev.co
 addEventListener('pointerdown', () => A.resume()); addEventListener('keydown', () => A.resume());
 const size = () => e.resize(innerWidth, innerHeight); addEventListener('resize', size); size();
 (async () => {
-  for (const [k, n] of [['day', 'day'], ['red', 'red']]) { sky[k] = skyDome(await loadTex(`vyber5-ep14/assets/img/sky_${n}.webp`), { rep: 3, vTop: 1.12, y: -230, rot: 3.1 }); e.scene.add(sky[k]); }
+  for (const [k, n] of [['day', 'day'], ['red', 'red']]) { sky[k] = skyDome(await loadTex(`vyber5-ep14/assets/img/sky_${n}.webp`), { vTop: 1.12, y: -230, rot: 3.1 }); e.scene.add(sky[k]); }
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), waterMat('#2f86b8', '#8fd0e8', .02)); sea.rotation.x = -Math.PI / 2; sea.position.y = -46; e.scene.add(sea); sky.day2 = sea;
   const gnd = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), waterMat('#4a2434', '#6b3040', .01)); gnd.rotation.x = -Math.PI / 2; gnd.position.y = -46; e.scene.add(gnd); sky.red2 = gnd;
   A.init(); await Promise.all(['jet', 'charge', 'swing', 'ok', 'launch', 'servo', 'whoosh', 'dock', 'clang', 'clunk', 'eyes', 'power', 'boom_s'].map(async n => { try { A.buf[n] = await A.c.decodeAudioData(await (await fetch(`vyber5-ep14/assets/audio/sfx/${n}.ogg`)).arrayBuffer()); } catch (er) { console.warn('audio', n, er.message); } }));

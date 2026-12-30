@@ -1,7 +1,7 @@
 // Audio: looping score, effects, and dialogue with an envelope follower for lip flaps.
 const SFX = ['boom_s', 'boom_l', 'hit', 'clang', 'step', 'clunk', 'dock', 'whoosh', 'swing', 'jet', 'ignite', 'launch', 'servo', 'beam', 'charge', 'thunder', 'rocket', 'slash', 'sword', 'eyes', 'cursor', 'ok', 'bad', 'ring', 'perfect', 'alarm', 'laser', 'roar', 'wind', 'power', 'splash', 'acid', 'crowd', 'shield'];
 const BGM = ['theme', 'final', 'alert', 'launch', 'battle', 'crisis', 'ending', 'titlecard'];
-const VO = ['n1', 'n2', 'n3', 'n4', 'v1', 'v2', 'v3', 'v4', 'v5', 'o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7', 'p1', 'p2', 'p3', 'k1', 't1', 'a1', 'a2', 'a3', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7', 'h8', 'h9', 'h10', 'h11', 'h12', 'h12b', 'h12c', 'h12d', 'h12e', 'h13', 'h14', 'h14b', 'h15', 'h16', 'h17'];
+const VO = ['n1', 'n2', 'n3', 'n4', 'v1', 'v2', 'v3', 'v4', 'v5', 'o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7', 'p1', 'p2', 'p3', 'k1', 't1', 'a1', 'a2', 'a3', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7', 'h8', 'h9', 'h10', 'h11', 'h12', 'h12b', 'h12c', 'h12d', 'h12e', 'h13', 'h14', 'h14b', 'h15', 'h16', 'h17', 'h20', 'h21', 'h22', 'h23', 'h24', 'o8', 'o9', 'o10', 'o11', 'o12', 'o13', 'o14', 'o15', 'o16', 'o17', 'p4', 'p5', 'k2', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8', 'g9', 'g10', 'a4', 'o18', 'o19', 'v6'];
 class Audio {
   constructor() { this.buf = {}; this.loops = {}; this.voLevel = 0; }
   init() {

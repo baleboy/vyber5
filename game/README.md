@@ -27,14 +27,34 @@ A gamepad works too (stick or d-pad, A).
 * **Launch** — rings, switches, thrust, saucers and docking fill LAUNCH SYNC. It sets your starting Fighting Spirit, and a sync of 80% or more adds 15% attack power.
 * **Shout** — press Space as the ring closes when Riki calls the weapon. A Burning Shout hits hardest.
 * **Guard** — same timing when the enemy strikes. A perfect guard cuts the damage to 12%.
-* The bone mask deflects beams, so crack it with the Spiral Knuckle. The red core behind it hates the Photon Blazer. Thunder shorts out a charging Hell-Core.
+* **Chest armor** — Gildora starts with four plates, shown under its name. They deflect beams. A Spiral Knuckle breaks one, or two while its guard is open. When they are gone the beast shows its true form. The red core behind the armor hates the Photon Blazer. Thunder numbs the beast, so its next blow does half the damage, and shorts out a charging Hell-Core.
+* **Weak-point hit** — gives you one more action in the same turn.
+* **Call Nagisa** — the Swallow strafes Gildora's eyes; it rears up and bares its weak point, so your next attack does 1.5 times the damage. Does not use the turn.
+* **Call Goro** — joins halfway through the fight. The Drill pins the beast and it loses its next move. Does not use the turn.
+* **At 0 HP** Vyber 5 falls. Press Space to stand up again with 400 HP. Each fall halves your Fighting Spirit, lets Gildora recover 8% of its HP and lowers your rank.
+* **If the fight drags on** — after six turns Nagisa tears off the last armor plates herself; later Morgas makes the beast burn its own life for a final blast. Both lead on to the next part of the story.
+* **Team attack** — call both in the same turn. Each call needs a few turns to recharge.
+* **Rank** — one third launch sync, two thirds battle: guard timing, shouts, damage taken and falls.
+
+On a phone (hold it sideways): drag on the left half to steer, tap to act, tap a menu row to choose it, tap SKIP to skip a scene.
 
 URL extras: `?auto` lets the game play itself, `?scene=battle` (title, prologue, card, base, chute, ignition, flight, docking, battle, epilogue, results) jumps to a scene.
 
 ## Credits
 
 * Engine: three.js r188 (MIT, `vyber5-ep14/lib/three.LICENSE`). Models, toon/gouache shaders, effects, sound effects and score were made for this project.
-* Voices: VOICEVOX:青山龍星, VOICEVOX:剣崎雌雄, VOICEVOX:ちび式じい, VOICEVOX:麒ヶ島宗麟, VOICEVOX:中部つるぎ, VOICEVOX:白上虎太郎. Each voice has its own terms of use; check them before any commercial release.
+* Voices: VOICEVOX:青山龍星, VOICEVOX:剣崎雌雄, VOICEVOX:ちび式じい, VOICEVOX:麒ヶ島宗麟, VOICEVOX:中部つるぎ, VOICEVOX:白上虎太郎, VOICEVOX:玄野武宏. Each voice has its own terms of use; check them before any commercial release.
 * Music rendered with the GeneralUser GS soundfont (S. Christian Collins).
-* 2D cels and painted backdrops: generated locally with Animagine XL 4.0 (CreativeML Open RAIL++-M), then retouched, cut out and upscaled with Real-ESRGAN.
+* 2D cels (characters, cut-ins, portraits, rescue scene): generated with Google Gemini from the approved design sheets in `../art`, then cut out and lip-synced. They carry an invisible SynthID watermark.
+* Painted backdrops (skies, command centre, throne room): generated locally with Animagine XL 4.0 (CreativeML Open RAIL++-M), then retouched and upscaled with Real-ESRGAN. `tools/sky_panorama.py` turns the plates in `../art/sky` into the full-circle skies.
 * Fonts: Dela Gothic One, Reggae One, Zen Antique, Bowlby One, Barlow Condensed (SIL Open Font License).
+
+## Models
+
+* `js/vyber_e.js`, `js/vyber_body.js`, `js/dock.js` — Vyber 5, the Hawk and the docking. `js/vehicles.js` — Swallow and Drill. `js/beast.js` — Gildora.
+* `js/human_build.js` sculpts Riki; `node tools/bake_human.mjs` (run in `vyber5-ep14`) turns it into `assets/models/riki.bin.gz`; `js/human.js` skins and animates it.
+* Viewers: `robot.html`, `beast.html`, `team.html`, `human.html`, `docktest.html`.
+
+## Web copy
+
+`python tools/pack_web.py OUT_DIR` (run in `vyber5-ep14`, needs the `soundfile` package) writes a copy with all sound in one MP3 bundle for phones and web hosting.

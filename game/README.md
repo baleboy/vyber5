@@ -58,7 +58,7 @@ URL extras: `?auto` lets the game play itself, `?scene=battle` (title, prologue,
 
 * Engine: three.js r188 (MIT, `vyber5-ep14/lib/three.LICENSE`). Models, toon/gouache shaders, effects, sound effects and score were made for this project.
 * Music rendered with the GeneralUser GS soundfont (S. Christian Collins).
-* 2D cels (characters, cut-ins, portraits, rescue scene): generated with Google Gemini from the approved design sheets in `../art`, then cut out and lip-synced. They carry an invisible SynthID watermark.
+* 2D cels (characters, cut-ins, portraits): generated with Google Gemini from the approved design sheets in `../art`, then cut out and lip-synced. They carry an invisible SynthID watermark.
 * Painted backdrops (skies, command centre, throne room): generated locally with Animagine XL 4.0 (CreativeML Open RAIL++-M), then retouched and upscaled with Real-ESRGAN. `tools/sky_panorama.py` turns the plates in `../art/sky` into the full-circle skies.
 * Fonts: Dela Gothic One, Reggae One, Zen Antique, Bowlby One, Barlow Condensed (SIL Open Font License).
 

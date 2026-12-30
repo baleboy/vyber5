@@ -7,7 +7,7 @@ export const IMG = {};
 export async function loadImages(list, onp) { let n = 0; await Promise.all(list.map(k => new Promise(r => { const i = new Image(); i.onload = i.onerror = () => { onp?.(++n / list.length); r(); }; i.src = `vyber5-ep14/assets/img/${k}.webp`; IMG[k] = i; }))); }
 export const CAST = {
   riki: { n: 'Riki', jp: '轟リキ', img: 'riki' }, pilot: { n: 'Riki', jp: '轟リキ', img: 'pilot' }, grit: { n: 'Riki', jp: '轟リキ', img: 'grit' },
-  prof: { n: 'Dr. Kamiya', jp: '神谷博士', img: 'prof' }, nagisa: { n: 'Nagisa', jp: '渚', img: 'nagisa' }, nagp: { n: 'Nagisa', jp: '渚', img: 'nagp' }, goro: { n: 'Goro', jp: 'ゴロー', img: 'goro' }, villain: { n: 'General Morgas', jp: 'モルガス将軍', img: 'villain', evil: 1 }, kid: { n: 'Kenta', jp: 'ケンタ', img: 'kid' },
+  prof: { n: 'Dr. Kamiya', jp: '神谷博士', img: 'prof' }, nagisa: { n: 'Nagisa', jp: '渚', img: 'nagisa' }, nagp: { n: 'Nagisa', jp: '渚', img: 'nagp' }, goro: { n: 'Goro', jp: 'ゴロー', img: 'goro' }, villain: { n: 'General Morgas', jp: 'モルガス将軍', img: 'villain', evil: 1 },
 };
 
 // cut-in framing per cel: focus x, eyes y, shout y (fractions of the image)

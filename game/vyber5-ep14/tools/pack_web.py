@@ -12,6 +12,7 @@ for f in (src / g).rglob('*'):
     if not f.is_file(): continue
     r = f.relative_to(src); s = f.suffix
     if 'tools' in r.parts or f.name in SKIP or f.name.startswith(('.', 'ref_')): continue
+    if page != 'index.html' and s == '.webp' and not re.match(r'(nagp|goro|riki)_|sky_red', f.name): continue
     if s == '.LICENSE': cp(f, out / r.with_name('three-LICENSE.txt')); continue
     if s == '.ogg':
         d, sr = sf.read(f); m = io.BytesIO(); sf.write(m, d, sr, format='MP3', subtype='MPEG_LAYER_III'); idx['/'.join(f.with_suffix('').parts[-2:])] = [len(snd), len(m.getvalue())]; snd += m.getvalue()

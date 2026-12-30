@@ -34,12 +34,12 @@ export class UI {
   async say(who, txt, vo, { nf = false, jp = '', radio = false, min = 1.1, hold = .25, keep = false } = {}) {
     const c = CAST[who], id = this.sayId = (this.sayId ?? 0) + 1; const d = this.d; d.classList.remove('radio', 'evil'); d.classList.toggle('nf', nf); if (radio) d.classList.add('radio'); d.classList.toggle('mini', radio && !!this.play); if (c.evil) d.classList.add('evil');
     this.portrait.forEach((p, i) => { const s = IMG[c.img + '_' + i] ?? IMG[c.img + '_0']; if (s) p.src = s.src; p.classList.toggle('on', i === 0); }); d.querySelector('.who').innerHTML = `${c.n}<i>${c.jp}</i>`; d.querySelector('.bar3').style.width = `calc(${d.querySelector('.who').offsetWidth}px + var(--u)*9)`; d.querySelector('.txt').textContent = txt; d.querySelector('.jp').textContent = jp;
-    d.classList.add('on'); const len = vo ? A.say(vo) : 0; this.cur = { talk: true }; const t0 = this.k.t, need = Math.max(min, len + hold, txt.length * .035); await this.k.until(() => this.k.t - t0 > need || (this.k.t - t0 > .35 && (this.in.hit('ok') || this.skipping))); if (id !== this.sayId) return; if (this.k.t - t0 < need) A.hush(); if (!keep) { d.classList.remove('on'); await this.k.wait(.1); }
+    d.classList.add('on'); const len = vo ? A.say(vo) : 0; this.cur = { talk: true }; const t0 = this.k.t, need = Math.max(min, len + hold, .5 + txt.length * .045); await this.k.until(() => this.k.t - t0 > need || (this.k.t - t0 > .35 && (this.in.hit('ok') || this.skipping))); if (id !== this.sayId) return; if (this.k.t - t0 < need) A.hush(); if (!keep) { d.classList.remove('on'); await this.k.wait(.1); }
   }
   hush() { this.d.classList.remove('on'); }
   // non-blocking radio chatter during play
   chat(who, txt, vo, o = {}) { const id = this.chatId = (this.chatId ?? 0) + 1; return this.say(who, txt, vo, { radio: true, ...o }).then(() => id === this.chatId); }
-  async narrate(txt, vo, extra = .4) { this.nar.textContent = txt; this.nar.classList.add('on'); const len = vo ? A.say(vo) : txt.length * .06; const t0 = this.k.t; await this.k.until(() => this.k.t - t0 > len + extra || (this.k.t - t0 > .5 && (this.in.hit('ok') || this.skipping))); this.nar.classList.remove('on'); }
+  async narrate(txt, vo, extra = .4) { this.nar.textContent = txt; this.nar.classList.add('on'); const len = Math.max(vo ? A.say(vo) : 0, txt.length * .05); const t0 = this.k.t; await this.k.until(() => this.k.t - t0 > len + extra || (this.k.t - t0 > .5 && (this.in.hit('ok') || this.skipping))); this.nar.classList.remove('on'); }
   hint(h, up) { if (h && TOUCH()) h = h.replace(/HOLD <b>SPACE<\/b>/g, '<b>TOUCH</b> &amp; HOLD').replace(/(<b>SPACE<\/b> ?)+/g, '<b>TAP</b> ').replace(/<b>◀<\/b><b>▶<\/b>|<b>ARROWS<\/b>/g, '<b>DRAG</b>').replace(/<b>▲<\/b><b>▼<\/b> CHOOSE &nbsp; <b>TAP<\/b> UNLEASH!/g, '<b>TAP</b> A WEAPON'); this.hintE.classList.toggle('up', !!up); if (h) { this.hintE.innerHTML = h; this.hintE.classList.add('on'); } else this.hintE.classList.remove('on'); }
   stamp(t, cls = '', sub = '') { const s = el('stamp ' + cls, t + (sub ? `<small>${sub}</small>` : ''), this.root); setTimeout(() => s.remove(), 850); }
   launchHud(n, s) { if (n) { this.lh.querySelector('.n').textContent = n; this.lh.querySelector('.s').textContent = s; this.lh.classList.add('on'); this.sync.classList.add('on'); } else { this.lh.classList.remove('on'); this.sync.classList.remove('on'); } }
@@ -62,7 +62,7 @@ export class UI {
 
   /* The shout: hero close-up, lip-synced, with the weapon name slamming in. Returns timing grade of the shout press. */
   async cutin({ set = 'cutA', jp, en, vo, cols, base, lines = 'rays', qte = true, dur, fill, ex, tilt = -.1, focus = [.5, .5], hold = .15, small = false }) {
-    const n0 = this.seen ??= {}, again = qte && n0[en]; n0[en] = 1; const D = again ? 1.75 : dur ?? Math.min(3.0, (A.buf['v_' + vo]?.duration ?? 2.6) - .45); this.root.classList.add('cut'); this.root.querySelectorAll('.dmg').forEach(q => q.remove()); let grade = null, gt = 0, frame = 0, seed = 1, af = 0; A.say(vo); A.sfx('whoosh', .9);
+    const n0 = this.seen ??= {}, again = qte && n0[en]; n0[en] = 1; const D = again ? 1.75 : dur ?? Math.min(3.0, (A.len(vo) || 2.6) - .45); this.root.classList.add('cut'); this.root.querySelectorAll('.dmg').forEach(q => q.remove()); let grade = null, gt = 0, frame = 0, seed = 1, af = 0; A.say(vo); A.sfx('whoosh', .9);
     const cols2 = jp.split('|').map(c => c.match(/!!|./gu)), total = cols2.reduce((a, c) => a + c.length, 0), target = again ? .95 : Math.min(1.45, D * .55), R0 = again ? .8 : 1.15; let slam = -1;
     const L = this.layer((g, t, W, H, u) => {
       const f = Math.floor(t * 12); if (f !== frame) { frame = f; seed = f * 7 + 3; af = Math.max(A.mouth, 0); }

@@ -25,6 +25,7 @@ Press Cmd+Shift+R, or use a port of its own: `python3 -m http.server 8056`.
 A gamepad works too (stick or d-pad, A).
 
 * **Scramble** — one unbroken take from the corridor to the cockpit (`js/scramble.js`). Run and steer to the chute, press SPACE when the ring closes to grab the grips and swing in. In the chute, rings fill LAUNCH SYNC and arrows give speed; nothing is in the way. SPACE at the edge kicks off, and a well-timed, fast jump goes higher. Riki changes into the suit in mid-air, then skydives: arrows steer against the wind, SPACE plus a direction does a trick (barrel roll, dive roll, back flip, or a somersault with no direction), and staying over the Hawk's marker earns a clean landing.
+* **Docking** — you fly it (`js/dive.js`): through the rings, up and over the giant, SPACE for the shout, then nose first down the blue beam into the open head. Keep the sight inside the brackets; gates on the way add sync. Off the line, the Hawk breaks away and comes round again with less wind, and the third time the beam pulls it in.
 * **Launch** — grips, rings, jump, tricks, landing, switches, thrust, saucers and docking fill LAUNCH SYNC. It sets your starting Fighting Spirit, and a sync of 80% or more adds 15% attack power.
 * **Shout** — press Space as the ring closes when Riki calls the weapon. A Burning Shout hits hardest.
 * **Guard** — same timing when the enemy strikes. A perfect guard cuts the damage to 12%.
@@ -44,7 +45,6 @@ URL extras: `?auto` lets the game play itself, `?scene=battle` (title, prologue,
 ## Credits
 
 * Engine: three.js r188 (MIT, `vyber5-ep14/lib/three.LICENSE`). Models, toon/gouache shaders, effects, sound effects and score were made for this project.
-* Voices: VOICEVOX:青山龍星, VOICEVOX:剣崎雌雄, VOICEVOX:ちび式じい, VOICEVOX:麒ヶ島宗麟, VOICEVOX:中部つるぎ, VOICEVOX:白上虎太郎, VOICEVOX:玄野武宏. Each voice has its own terms of use; check them before any commercial release.
 * Music rendered with the GeneralUser GS soundfont (S. Christian Collins).
 * 2D cels (characters, cut-ins, portraits, rescue scene): generated with Google Gemini from the approved design sheets in `../art`, then cut out and lip-synced. They carry an invisible SynthID watermark.
 * Painted backdrops (skies, command centre, throne room): generated locally with Animagine XL 4.0 (CreativeML Open RAIL++-M), then retouched and upscaled with Real-ESRGAN. `tools/sky_panorama.py` turns the plates in `../art/sky` into the full-circle skies.

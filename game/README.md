@@ -27,13 +27,24 @@ A gamepad works too (stick or d-pad, A).
 * **Scramble** — one unbroken take from the corridor to the cockpit (`js/scramble.js`). Run and steer to the chute, press SPACE when the ring closes to grab the grips and swing in. In the chute, rings fill LAUNCH SYNC and arrows give speed; nothing is in the way. SPACE at the edge kicks off, and a well-timed, fast jump goes higher. Riki changes into the suit in mid-air, then skydives: arrows steer against the wind, SPACE plus a direction does a trick (barrel roll, dive roll, back flip, or a somersault with no direction), and staying over the Hawk's marker earns a clean landing.
 * **Docking** — you fly it (`js/dive.js`): through the rings, up and over the giant, SPACE for the shout, then nose first down the blue beam into the open head. Keep the sight inside the brackets; gates on the way add sync. Off the line, the Hawk breaks away and comes round again with less wind, and the third time the beam pulls it in.
 * **Launch** — grips, rings, jump, tricks, landing, switches, thrust, saucers and docking fill LAUNCH SYNC. It sets your starting Fighting Spirit, and a sync of 80% or more adds 15% attack power.
-* **Shout** — press Space as the ring closes when Riki calls the weapon. A Burning Shout hits hardest.
-* **Guard** — same timing when the enemy strikes. A perfect guard cuts the damage to 12%.
-* **Chest armor** — Gildora starts with four plates, shown under its name. They deflect beams. A Spiral Knuckle breaks one, or two while its guard is open. When they are gone the beast shows its true form. The red core behind the armor hates the Photon Blazer. Thunder numbs the beast, so its next blow does half the damage, and shorts out a charging Hell-Core.
+* **The duel is played, not timed** (`js/duel.js`). Each weapon has its own part to play in the middle of its film:
+  * *Spiral Knuckle* — fly the fist down the avenue into the moving mark, dodging the acid. A miss glances off and breaks nothing.
+  * *Vyber Thunder* — answer the arrows in order to call the lightning. Red ones mean the opposite way.
+  * *Photon Blazer* — hold the ray on the weaving core while it kicks.
+  * *Call Nagisa* — sweep the sight over every mark, then SPACE to fire. All of them opens the chest for ×1.5, most of them ×1.3, too few and it keeps its guard.
+  * *Call Goro* — lean against the beast to keep the grip in the green. If it tears loose, its next blow is only halved.
+* **Defence** — the panel under the beast's name says what is coming, so it can be planned against.
+  * *Death Scythe* — a string of blows. A red stroke shows where each will pass and it lands when the stroke is full: duck, jump, or step to the other side. SPACE guards anything for less than half the damage; at the last instant it is a parry. In the true form it feints: the stroke changes. Avoid them all to counter-attack.
+  * *Acid Breath* — keep moving along the street between the shells, then jump the jet that sweeps the ground.
+  * *Death Claw* (true form) — left, right, left, right to wrench free.
+  * *Hell-Core Blaster* (true form) — hold SPACE for each pulse and let go in between, or the barrier burns out.
+* **It learns** — use the same weapon twice running and it is harder to land (more acid, reversed arrows, a faster core). Mix them.
+* **Shout** — SPACE as the ring closes, for the team attack and the final blow.
+* **Chest armor** — Gildora starts with four plates, shown under its name. They deflect beams. A Spiral Knuckle that lands breaks one, or two while its guard is open. When they are gone the beast shows its true form. The red core behind the armor hates the Photon Blazer. Thunder numbs the beast, so its next blow does half the damage, and shorts out a charging Hell-Core.
 * **Weak-point hit** — gives you one more action in the same turn.
-* **Call Nagisa** — the Swallow strafes Gildora's eyes; it rears up and bares its weak point, so your next attack does 1.5 times the damage. Does not use the turn.
+* **Call Nagisa** — the Swallow strafes Gildora; it rears up and bares its weak point for your next attack. Does not use the turn.
 * **Call Goro** — joins halfway through the fight. The Drill pins the beast and it loses its next move. Does not use the turn.
-* **At 0 HP** Vyber 5 falls. Press Space to stand up again with 400 HP. Each fall halves your Fighting Spirit, lets Gildora recover 8% of its HP and lowers your rank.
+* **At 0 HP** Vyber 5 falls. Press Space to stand up again with 400 HP. Each fall halves your Fighting Spirit, lets Gildora recover 8% of its HP and lowers your rank, but the beast also gives you a little more time to react.
 * **If the fight drags on** — after six turns Nagisa tears off the last armor plates herself; later Morgas makes the beast burn its own life for a final blast. Both lead on to the next part of the story.
 * **Team attack** — call both in the same turn. Each call needs a few turns to recharge.
 * **Rank** — one third launch sync, two thirds battle: guard timing, shouts, damage taken and falls.

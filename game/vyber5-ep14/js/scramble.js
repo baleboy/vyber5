@@ -8,6 +8,7 @@ import { makeHawk, makeRiki, HPOSE } from './cast.js';
 import { runPose } from './human.js';
 import { crowd, SEAT } from './launch.js';
 import { Kit, torus, plate, box, paint } from './geo.js';
+import { holoRing, holoPad, unholo, trace, label, HUD } from './hud.js';
 import { A } from './audio.js';
 import { AUTO, rnd } from './core.js';
 const PI = Math.PI, HIP = 5.4, XA = v3(1, 0, 0), YA = v3(0, 1, 0), ZA = v3(0, 0, 1), UP = v3(0, 1, 0);
@@ -73,11 +74,13 @@ export async function scramble(X) {
   A.sfx('step', .5, 1.5); if (!over()) { fx.sparks(B.p.clone().add(v3(0, -.2, 0)), 10, '#ffd060', 6, .3, .5); e.addShake(grab === 'miss' ? .5 : .2); } if (grab === 'miss') to(HPOSE.ride, .3);
 
   // ================= 3. the chute: rings and speed arrows, nothing in the way =================
-  const items = [], end = C.L, rk = X.vring ??= (() => { const q = new Kit(); q.add('root', torus(.46, .1, PI * 2, 24), PAL.yellow); q.add('root', plate([[-.3, .28], [-.14, .28], [0, -.06], [.14, .28], [.3, .28], [0, -.36]], .12, .03), PAL.red); return q.bake(); })(), pk = X.vpad ??= (() => { const q = new Kit(), Z = paint('#58f0c8', '#1c9c90', .3, 3, 1); for (let i = 0; i < 3; i++) q.add('root', plate([[-.62, -.42], [0, .2], [.62, -.42], [.62, .02], [0, .64], [-.62, .02]], .07, .02), Z, { p: [0, .09, i * .95 - 1], r: [PI / 2, 0, 0] }); q.add('root', box(1.5, .05, 3.5, .02), paint('#123a5c', '#0a1f3a', .4), { p: [0, .03, 0] }); q.bake(); q.each(u => u.uEmisCol.value[2].set('#7dffdc')); return q; })();
-  const add = (kit, s, th, rad, o) => { const m = new THREE.Mesh(kit.root.children[0].geometry, kit.root.children[0].material); m.layers.enable(1); C.place(m, s, th, rad); C.g.add(m); items.push({ s, th, m, ...o }); };
-  const F = q => q * end, runs = [[.12, 0, .32, 4], [.225, 1.0, -.38, 5], [.335, -1.05, .30, 5], [.445, .15, .42, 4], [.54, 1.25, -.42, 6], [.665, -1.2, .4, 5], [.775, .8, -.4, 4], [.865, -.35, .12, 4]]; let tot = 0; for (const [a, t0, dt, n] of runs) for (let i = 0; i < n; i++) { add(rk, F(a) + i * 6.4, t0 + dt * i, C.R - .75, { ring: 1 }); tot++; }
-  for (const [a, t0] of [[.085, 0], [.19, .55], [.30, -1.1], [.41, .9], [.505, -.25], [.625, -1.0], [.74, 0], [.835, .75], [.92, 0]]) add(pk, F(a), t0, C.R, { pad: 1 });
-  tip('<b>◀</b><b>▶</b> STEER — RINGS FILL <b>LAUNCH SYNC</b>, ARROWS GIVE SPEED', true); k.wait(4.2).then(() => jump === null && !warned && ui.hint()); let jump = null, warned = false, early = null, got = 0, lq = 9, glow = 0; const go3 = () => (end - .9 - s) / Math.max(sp, 10), lipAt = () => { const f = C.frame(end + 3); return f.c.clone().addScaledVector(f.up, 1.2); };
+  const items = [], end = C.L;
+  const add = (s, th, rad, o) => { const m = o.ring ? holoRing(.56, { col: HUD.amber, mark: 1, w: .055, near: 1.2 }) : holoPad(1.5, 3.6); C.place(m, s, th, rad); fx.root.add(m); items.push({ s, th, m, ...o }); };
+  // hoops of light down the tube; the last three warn of the edge
+  const hoops = []; const hoop = (s, o) => { const m = holoRing(C.R * .97, { w: .012, near: 3, ...o }); C.place(m, s, 0, 0); fx.root.add(m); hoops.push(m); }; for (let s = 10; s < end - 30; s += 17) hoop(s, { a: .5, ticks: 8 }); for (const d of [26, 18, 10]) hoop(end - d, { col: HUD.red, a: .95, ticks: 6, w: .03 });
+  const F = q => q * end, runs = [[.12, 0, .32, 4], [.225, 1.0, -.38, 5], [.335, -1.05, .30, 5], [.445, .15, .42, 4], [.54, 1.25, -.42, 6], [.665, -1.2, .4, 5], [.775, .8, -.4, 4], [.865, -.35, .12, 4]]; let tot = 0; for (const [a, t0, dt, n] of runs) for (let i = 0; i < n; i++) { add(F(a) + i * 6.4, t0 + dt * i, C.R - .75, { ring: 1 }); tot++; }
+  for (const [a, t0] of [[.085, 0], [.19, .55], [.30, -1.1], [.41, .9], [.505, -.25], [.625, -1.0], [.74, 0], [.835, .75], [.92, 0]]) add(F(a), t0, C.R - .1, { pad: 1 });
+  tip('<b>◀</b><b>▶</b> STEER — RINGS FILL <b>LAUNCH SYNC</b>, ARROWS GIVE SPEED', true); k.wait(4.2).then(() => jump === null && !warned && ui.hint()); let jump = null, warned = false, early = null, got = 0, lq = 9; const go3 = () => (end - .9 - s) / Math.max(sp, 10), lipAt = () => { const f = C.frame(end + 3); return f.c.clone().addScaledVector(f.up, 1.2); };
   const lean = q => { const o = { ...HPOSE.ride }; o.hips = [0, .1 - q * .1, q * .16]; o.waist = [.12, .05 - q * .1, q * .18]; o.chest = [.10, .08 - q * .22, q * .2]; o.neck = [.22, -.1 - q * .2, -q * .34]; o.shL = [-.35 + Math.max(0, q) * .5, 0, 1.15 + q * .45]; o.shR = [.55 - Math.max(0, -q) * .8, 0, -.75 + q * .5]; o.elL = [-.55 + Math.max(0, -q) * .3, 0, 0]; o.elR = [-.35 - Math.max(0, q) * .5, 0, 0]; o.knR = [1.25 + q * .25, 0, 0]; return o; };
   await loop((t, dt) => {
     boost *= Math.exp(-dt * .42); sp = lerp(sp, 25 + boost, damp(boost > 6 ? 5 : 1.8, dt)); s += sp * dt; if (A.loops.wind) { A.loops.wind.g.gain.value = .5 + clamp(sp / 60) * .5; A.loops.wind.s.playbackRate.value = .8 + sp / 70; }
@@ -85,7 +88,6 @@ export async function scramble(X) {
     vt += (ax * 14 - Math.sin(th) * 2.6 - vt * 4.2) * dt; th = clamp(th + vt * dt, -1.75, 1.75); const f = tube(B.p, B.q); camTh = lerp(camTh, th * .5, damp(4, dt)); B.wind.copy(f.t).multiplyScalar(-7 - sp * .16).addScaledVector(f.up, 4.5);
     { const q = Math.round(clamp(vt * .42, -1, 1) * 3) / 3; if (q !== lq) { lq = q; to(lean(q), .3); } }
     if (Math.random() < dt * 24) { const p = B.p.clone().addScaledVector(f.up, -.25); fx.sparks(p, 3, boost > 8 ? '#8fffe0' : '#ffd060', 5, .25, .5); }
-    glow += dt; pk.emis(0, 0, 1.0 + .7 * Math.sin(glow * 11), 0);
     for (const q of items) { if (q.done || q.s > s + .9) continue; const d = Math.abs(q.th - th); if (q.ring && Math.abs(q.s - s) < 1.1 && d < .43) { q.done = 1; q.m.visible = false; got++; gain(.18 / tot, 1); A.sfx('ring', .7, 1 + (got % 4) * .06); fx.glint(q.m.position, 1.5, '#ffd050', .25); fx.ring(q.m.position, .9, '#e8b840', .25, { flat: false, w: .07 }); } else if (q.pad && Math.abs(q.s - s) < 2.4 && d < .46) { q.done = 1; boost = Math.min(30, boost + 13); A.sfx('rocket', .55, 1.5); A.sfx('whoosh', .8, 1.4); { const b = B.p.clone().addScaledVector(f.t, 1.6); fx.ring(b, 2.1, '#58d8c0', .3, { flat: false, w: .06 }); } fx.sparks(B.p.clone().addScaledVector(f.up, -.3), 10, '#a8ffe8', 12, .4, .9); e.addShake(.18); } else if (q.s < s - 3) q.done = 1; }
     X.sl.set(clamp((sp - 20) / 34) * .5, 0, boost > 8 ? '#c8fff0' : '#cfe0ff');
     if (s > end - 95) { S.g.visible = H.g.visible = true; fogs(clamp((s - end + 60) / 60) * .6); } if (s > 60) K.g.visible = false;
@@ -93,7 +95,7 @@ export async function scramble(X) {
     if (warned && !early && (AUTO ? go3() < .015 : X.in.hit('ok')) && go3() < .7) { early = ui.grade(go3()); off(); ui.hint(); ui.showGrade(early, { perfect: 'PERFECT JUMP!!', good: 'GOOD JUMP!', miss: 'TOO EARLY!' }[early]); if (early === 'perfect') { jump = early; return true; } }
     if (s >= end - .2) { jump = early ?? 'miss'; if (!early) { off(); ui.hint(); ui.showGrade('miss', 'TOO LATE!'); } return true; }
   });
-  off?.(); ui.hint(); jump ??= 'miss'; gain({ perfect: .05, good: .025, miss: 0 }[jump], 1); items.forEach(q => C.g.remove(q.m)); X.sl.set(0); A.unloop('wind', .5); G.uShadowOn.value = 0;
+  off?.(); ui.hint(); jump ??= 'miss'; gain({ perfect: .05, good: .025, miss: 0 }[jump], 1); items.forEach(q => unholo(q.m)); hoops.forEach(unholo); X.sl.set(0); A.unloop('wind', .5); G.uShadowOn.value = 0;
 
   // ================= 4. the leap, and the change in mid-air =================
   const pw = { perfect: 1, good: .72, miss: .42 }[jump], hgt = 2.6 + 3.2 * pw + clamp((sp - 25) / 28) * 1.4; p0.copy(B.p); q0.copy(B.q); const y0 = p0.y, x0 = p0.x, z0 = p0.z; A.sfx('whoosh', 1.1, .8); if (!over()) { fx.dust(p0.clone(), 5, 1, '#dfe8ff', .5, 3); fx.ring(p0.clone(), 3, '#ffe9a8', .4, { flat: false }); e.addShake(.3); }
@@ -120,7 +122,7 @@ export async function scramble(X) {
   // ================= 5. skydive =================
   X.mood('silo'); G.uLight.value.set(-.35, .5, .8).normalize(); const li0 = G.uLight.value.clone(), li1 = v3(-.25, .93, -.28).normalize(), az0 = orb.az, el0 = orb.el, rr0 = orb.R, fv0 = orb.fov, Y1 = 27; let vy = B.vy ?? -10, px = 0, pz = -1.6, ux = 0, uz = 0, pit = 0, rol = 0, trick = null, did = new Set(), n = 0, q1 = B.q.clone(), stance = ''; A.loop('wind', .1); const gd = rnd() < .5 ? -1 : 1, ga = rnd(6.28); let aim = 9; ux = gd * (jump === 'perfect' ? 3.5 : jump === 'good' ? 5 : 6.5); // he leaves the lip with some drift, and the shaft has its own wind
   tip('<b>ARROWS</b> STEER &nbsp; <b>SPACE</b> + DIRECTION — AIR TRICKS', true); k.wait(5).then(() => ui.hint());
-  const sight = ui.layer((g, t, w, h, u) => { if (B.p.y < Y1 + 6 || t < 1.0) return; const s0 = scr(v3(0, 3, .7)); if (!s0[2]) return; const d = B.p.y, r = u * (3.4 + 260 / Math.max(40, d)), a = clamp((t - 1) * 3), cx = s0[0] * w, cy = s0[1] * h, on = Math.hypot(px, pz - .5) < 1.6; g.save(); g.globalAlpha = a; g.translate(cx, cy); g.rotate(t * .5); for (const [c, lw] of [['#14060e', 1.5], [on ? '#7dffdc' : '#ffc917', .8]]) { g.strokeStyle = c; g.lineWidth = u * lw; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(0, 0, r, i * PI / 2 + .3, i * PI / 2 + 1.27); g.stroke(); } } g.rotate(-t * .5); g.font = `800 ${u * 2.8}px Barlow`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = u; g.strokeStyle = '#14060e'; const s = `HAWK ${Math.round(d * .6)} m`; g.strokeText(s, r + u * 1.6, 0); g.fillStyle = '#fff'; g.fillText(s, r + u * 1.6, 0); g.restore(); });
+  const sight = ui.layer((g, t, w, h, u) => { if (B.p.y < Y1 + 6 || t < 1.0) return; const s0 = scr(v3(0, 3, .7)); if (!s0[2]) return; const d = B.p.y, r = u * (3.4 + 260 / Math.max(40, d)), a = clamp((t - 1) * 3), cx = s0[0] * w, cy = s0[1] * h, on = Math.hypot(px, pz - .5) < 1.6; g.save(); g.globalAlpha = a; g.translate(cx, cy); g.rotate(t * .5); trace(g, on ? HUD.green : HUD.amber, u * .5, () => { for (let i = 0; i < 4; i++) { const q = i * PI / 2 + .3; g.moveTo(Math.cos(q) * r, Math.sin(q) * r); g.arc(0, 0, r, q, q + .97); } }); g.rotate(-t * .5); label(g, `HAWK ${Math.round(d * .6)} m`, r + u * 1.6, 0, u * 2.8, HUD.white); g.restore(); });
   const TR = { none: ['SOMERSAULT!', XA, 2 * PI, 'tuck', .62], up: ['DIVE ROLL!', XA, 2 * PI, 'tuck', .5], down: ['BACK FLIP!', XA, -2 * PI, 'tuck', .66], left: ['BARREL ROLL!', YA, 2 * PI, 'pencil', .56], right: ['BARREL ROLL!', YA, -2 * PI, 'pencil', .56] }; let au = .9;
   await loop((t, dt) => {
     const ax = AUTO ? clamp(px * .35, -1, 1) : X.in.ax, ay = AUTO ? clamp(-pz * .35, -1, 1) : X.in.ay, near = clamp((Y1 + 19 - B.p.y) / 19), dn = smooth(t / 1.0);

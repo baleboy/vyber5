@@ -2,6 +2,7 @@
 // Nothing here can be lost for good: a miss comes round again, and the third time the machine helps. The grade remembers.
 import { THREE, v3, clamp, lerp, smooth } from './engine.js';
 import { VP, EP, mix } from './cast.js';
+import { circle as ring, line } from './hud.js';
 import { A } from './audio.js';
 import { AUTO, rnd } from './core.js';
 const PI = Math.PI, INK = '#14060e', YEL = '#ffc917', GRN = '#7dffb0';
@@ -12,8 +13,7 @@ export function makeFinale(X, H) {
   const proj = p => { const q = p.clone().project(e.cam); return [(q.x + 1) / 2, (1 - q.y) / 2, q.z < 1]; };
   const WORTH = { perfect: 1, good: .5, miss: 0 }, mark = (w, g) => { (st.log ??= []).push([w, g]); st.shouts++; st.shout += WORTH[g]; return g; };
   const brief = async (html, pause) => { ui.hint(html, true); if (!AUTO) { X.in.hits.clear(); await k.until((t0 => () => over() || k.t - t0 > pause)(k.t)); } };
-  const stroke = (g, x0, y0, x1, y1, w, col) => { g.strokeStyle = INK; g.lineCap = 'round'; g.lineWidth = w * 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
-  const circle = (g, x, y, r, w, col) => { for (const [c, l] of [[INK, w * 2.2], [col, w]]) { g.strokeStyle = c; g.lineWidth = l; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); } };
+  const stroke = (g, x0, y0, x1, y1, w, col) => line(g, x0, y0, x1, y1, w * .75, col), circle = (g, x, y, r, w, col) => ring(g, x, y, r, w * .7, col);
   const word = (g, s, x, y, z, col) => { g.font = `800 ${z}px Barlow`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = z * .34; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
   const KEY = () => X.in.touch ? 'TAP' : 'SPACE';
 

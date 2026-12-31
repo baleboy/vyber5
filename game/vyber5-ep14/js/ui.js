@@ -1,4 +1,5 @@
 // Overlay: dialogue, cut-ins with giant lettering, timing rings, battle HUD & menus.
+import { circle, HUD } from './hud.js';
 import { clamp, lerp, ease, mulberry } from './engine.js';
 import { A } from './audio.js';
 import { AUTO, rnd } from './core.js';
@@ -101,7 +102,7 @@ export class UI {
   grade(dt) { const a = Math.abs(dt); return a < .085 ? 'perfect' : a < .22 ? 'good' : 'miss'; }
   showGrade(gr, txt) { if (gr === 'perfect') { this.stamp(txt || 'PERFECT!!', 'perfect'); A.sfx('perfect', .9); } else if (gr === 'good') { this.stamp(txt || 'GOOD!'); A.sfx('ok', .9); } else { if (txt !== '') this.stamp(txt || 'MISS...', 'miss'); A.sfx('bad', .5); } }
   ring(g, x, y, r, dt, lead, label) {
-    const k = clamp(-dt / lead, 0, 1), rr = r * (1 + k * 2.4), hot = Math.abs(dt) < .1; g.save(); g.translate(x, y); g.lineCap = 'round'; g.fillStyle = 'rgba(20,6,14,.72)'; g.beginPath(); g.arc(0, 0, r * 1.12, 0, 7); g.fill(); g.strokeStyle = '#fff8e0'; g.lineWidth = r * .16; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); g.strokeStyle = hot ? '#ffffff' : '#ffc917'; g.lineWidth = r * .14; g.beginPath(); g.arc(0, 0, rr, 0, 7); g.stroke(); g.fillStyle = hot ? '#ffc917' : '#e2231a'; g.beginPath(); g.arc(0, 0, r * .8, 0, 7); g.fill(); g.fillStyle = hot ? '#1a0c10' : '#fff'; g.font = `800 ${r * .5}px Barlow`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(TOUCH() ? 'TAP' : 'SPACE', -r * .02, r * .03); if (label) { g.font = `800 ${r * .55}px Barlow`; g.lineJoin = 'round'; g.lineWidth = r * .2; g.strokeStyle = '#14060e'; g.strokeText(label, 0, r * 1.75); g.fillStyle = '#ffc917'; g.fillText(label, 0, r * 1.75); } g.restore();
+    const k = clamp(-dt / lead, 0, 1), rr = r * (1 + k * 2.4), hot = Math.abs(dt) < .1; g.save(); g.translate(x, y); g.lineCap = 'round'; g.fillStyle = hot ? 'rgba(255,216,104,.5)' : 'rgba(20,10,34,.42)'; g.beginPath(); g.arc(0, 0, r * .9, 0, 7); g.fill(); circle(g, 0, 0, r, r * .07, HUD.white); circle(g, 0, 0, rr, r * .09, hot ? HUD.white : HUD.amber, 1.2); g.fillStyle = '#fff'; g.font = `800 ${r * .5}px Barlow`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(TOUCH() ? 'TAP' : 'SPACE', -r * .02, r * .03); if (label) { g.font = `800 ${r * .55}px Barlow`; g.lineJoin = 'round'; g.lineWidth = r * .2; g.strokeStyle = '#14060e'; g.strokeText(label, 0, r * 1.75); g.fillStyle = '#ffc917'; g.fillText(label, 0, r * 1.75); } g.restore();
   }
   // stand-alone timing prompt; resolves to grade + offset
   async timing(lead, { x = .5, y = .5, size = 8.5, label = '', early = .45 } = {}) {

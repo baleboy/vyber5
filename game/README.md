@@ -25,7 +25,8 @@ Press Cmd+Shift+R, or use a port of its own: `python3 -m http.server 8056`.
 A gamepad works too (stick or d-pad, A).
 
 * **Scramble** — one unbroken take from the corridor to the cockpit (`js/scramble.js`). Run and steer to the chute, press SPACE when the ring closes to grab the grips and swing in. In the chute, rings fill LAUNCH SYNC and arrows give speed; nothing is in the way. SPACE at the edge kicks off, and a well-timed, fast jump goes higher. Riki changes into the suit in mid-air, then skydives: arrows steer against the wind, SPACE plus a direction does a trick (barrel roll, dive roll, back flip, or a somersault with no direction), and staying over the Hawk's marker earns a clean landing.
-* **Docking** — you fly it (`js/dive.js`): through the rings, up and over the giant, SPACE for the shout, then nose first down the blue beam into the open head. Keep the sight inside the brackets; gates on the way add sync. Off the line, the Hawk breaks away and comes round again with less wind, and the third time the beam pulls it in.
+* **Docking** — one unbroken take that you fly (`js/dive.js`, then `js/dock.js`): out of the waterfall under the institute, along a line of light rings that climbs over the sleeping giant, over the top, and nose first down the blue beams into the open head. The camera then swings round to the cockpit as the seat turns and the eyes light. Each ring adds sync, and so does a clean dive. Off the line, the Hawk breaks away and comes round again with less wind, and the third time the beam pulls it in.
+* **Catapult** — the shuttle drags the Hawk down the whole track, out over the ledge, and stops dead against two hydraulic buffers; the jet flies on. The better the thrust, the less it dips after the edge.
 * **Launch** — grips, rings, jump, tricks, landing, switches, thrust, saucers and docking fill LAUNCH SYNC. It sets your starting Fighting Spirit, and a sync of 80% or more adds 15% attack power.
 * **The duel is played, not timed** (`js/duel.js`). Each weapon has its own part to play in the middle of its film:
   * *Spiral Knuckle* — fly the fist down the avenue into the moving mark, dodging the acid. A miss glances off and breaks nothing.
@@ -65,6 +66,7 @@ URL extras: `?auto` lets the game play itself, `?scene=battle` (title, prologue,
 ## Models
 
 * `js/vyber_e.js`, `js/vyber_body.js`, `js/dock.js` — Vyber 5, the Hawk and the docking. `js/vehicles.js` — Swallow and Drill. `js/beast.js` — Gildora.
+* `js/hud.js` — rings, lane arrows and gun sights: projections of light, used in every section.
 * `js/human_build.js` sculpts Riki; `node tools/bake_human.mjs` (run in `vyber5-ep14`) turns it into `assets/models/riki.bin.gz`; `js/human.js` skins and animates it.
 * `finalelab.html` — test bench with six variants of the finale (`js/finalelab.js`), not part of the episode.
 * Viewers: `robot.html`, `beast.html`, `team.html`, `human.html`, `docktest.html`.

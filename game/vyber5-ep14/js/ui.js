@@ -90,6 +90,16 @@ export class UI {
     if (qte) this.showGrade(grade, { perfect: 'BURNING SHOUT!!', good: 'GOOD SHOUT!', miss: '' }[grade]);
     await this.k.until(() => L.l.t > D + hold || this.skipping); L.off(); this.root.classList.remove('cut'); this.root.querySelectorAll('.stamp').forEach(s => s.remove()); return grade ?? 'good';
   }
+  // a shout that does not stop the game: his face in a slanted strip at the side, the words beside it, and gone
+  yell({ set, jp, en, dur = 1.35, cols = ['#ffffff', '#ffd23a', '#ff8a1c', '#e2231a'], base = ['#fff6c0', '#ffb01e', '#b4141c'] }) {
+    A.sfx('whoosh', .8); A.sfx('power', .4); const cs = jp.split('|').map(c => c.match(/!!|./gu)); let slam = -1;
+    const L = this.layer((g, t, W, H, u) => {
+      if (t > dur || this.skipping) { L.off(); return; } const k = ease.out(clamp(t / .14)) * (1 - ease.in(clamp((t - dur + .16) / .16))), f = Math.floor(t * 12), pw = W * .30, x0 = -pw * 1.25 * (1 - k), sl = W * .055; g.save(); const quad = m => { g.beginPath(); g.moveTo(x0 - 20, -5); g.lineTo(x0 + pw + sl + m, -5); g.lineTo(x0 + pw - sl + m, H + 5); g.lineTo(x0 - 20, H + 5); g.closePath(); };
+      g.fillStyle = '#fff8e4'; quad(u * 1.5); g.fill(); g.fillStyle = '#14060e'; quad(u * .6); g.fill(); quad(0); g.clip(); this.rays(g, W, H, x0 + pw * .5, H * .45, cols, f * 7 + 3, { base }); const im = IMG[`${set}_2`] ?? IMG[`${set}_0`]; if (im?.width) { const z = H * 1.22 / im.height * (1.05 + t * .03), cf = CUTF[set] ?? [.5, .5]; g.drawImage(im, x0 + pw * .5 - im.width * z * cf[0] + (rnd() - .5) * u * .6, H * .5 - im.height * z * cf[1] + (rnd() - .5) * u * .6, im.width * z, im.height * z); } g.restore();
+      let id = 0; cs.forEach((c, ci) => { const size = H * .115; c.forEach((ch, i) => { const n = id++, q = clamp((t - .12 - n * .045) / .1); if (q <= 0) return; if (n > slam) { slam = n; if (n % 2 === 0) A.sfx('hit', .12, 1.6); } g.globalAlpha = q * k; this.letter(g, ch, pw + W * (-.012 + (ci ? 0 : .064)), H * .22 + ci * H * .05 + i * size * .98, size * lerp(2.6, 1, ease.in2(q)), { rot: ch === 'ー' }); }); }); g.globalAlpha = 1;
+      const q = clamp((t - .4) / .12); if (en && q > 0) { const fs = u * 8.5; g.save(); g.globalAlpha = q * k; g.font = `800 ${fs}px Barlow`; g.translate(W * .025, H * .91); g.rotate(-.055); g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = fs * .34; g.strokeStyle = '#14060e'; g.strokeText(en, 0, 0); g.lineWidth = fs * .13; g.strokeStyle = '#8a0f18'; g.strokeText(en, 0, 0); g.fillStyle = '#fff6da'; g.fillText(en, 0, 0); g.restore(); }
+    });
+  }
   // three pilots, three slanted panels, one shout
   async trio({ jp, en, vo, dur }) {
     const D = dur ?? 2.7, P = [['cutG', '#ffd23a', '#3f62a4', .47, .47], ['cutA', '#fff0a0', '#e2231a', .435, .5], ['cutN', '#ffffff', '#e2627f', .48, .47]]; this.root.classList.add('cut'); let gr = null, gt = 0, slam = -1, spoke = 0; const cols2 = jp.split('|').map(c => c.match(/!!|./gu)), target = 1.45, tw = .95; A.sfx('whoosh', .9);

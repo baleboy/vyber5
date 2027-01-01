@@ -13,15 +13,15 @@ import { IMG } from './ui.js';
 import { A } from './audio.js';
 import { AUTO, rnd } from './core.js';
 const PI = Math.PI;
-// where the camera stands in the cockpit: looking back at his face from over the nose; over his left shoulder; closer to the dial
-const VIEW = { front: [[-.22, 2.42, 2.12], [0, .36, .3]], door: [[.9, 1.74, -.42], [-.16, .98, 1.9]], back: [[1.02, 1.8, -.2], [0, .2, 1.8]], throttle: [[.72, 1.12, .34], [.56, -.1, 1.32]] };
-const LOOK = { left: [-.16, -.34], right: [-.16, .34], up: [.02, -.2], down: [.28, -.05] };
+// where the camera stands in the cockpit, always behind him: over his right shoulder; over his left, looking out at the doors, then down at the dash; closer to the dial
+const VIEW = { right: [[-1.02, 1.86, -.24], [-.74, -.42, 1.25]], door: [[.9, 1.74, -.42], [.1, .9, 1.9]], back: [[1.02, 1.8, -.2], [0, .2, 1.8]], throttle: [[.72, 1.12, .34], [.56, -.1, 1.32]] };
+const LOOK = { left: [.02, .22], right: [.16, -.36], up: [.02, -.2], down: [.28, -.05] };
 
 // his eyes, in a band across the top of the picture, while his hands do the rest
 function strip(ui) { const im = IMG.eyes_0, L = ui.layer((g, t, W, H, u) => { if (!im?.width) return; const q = ease.out(clamp(t / .13)), c = H * .165, h = H * .125 * q, sl = u * 3; g.beginPath(); g.moveTo(-9, c - h + sl); g.lineTo(W + 9, c - h - sl); g.lineTo(W + 9, c + h - sl); g.lineTo(-9, c + h + sl); g.closePath(); g.lineJoin = 'miter'; g.strokeStyle = '#14060e'; g.lineWidth = u * 2.6; g.stroke(); g.strokeStyle = '#fff8e0'; g.lineWidth = u * 1.5; g.stroke(); g.clip(); const w = W * (1.04 + t * .025), s = w / im.width, j = u * .25; g.drawImage(im, (W - w) / 2 + (Math.random() - .5) * j, c - im.height * s * .525 + (Math.random() - .5) * j, w, im.height * s); }); return L; }
 
 // ======================= IGNITION =======================
-// One take again: the canopy comes down, then the camera glides round the jet from switch to switch and is dragged out of the door behind it.
+// One take again: from the landing the camera slips in behind him under the closing canopy, over one shoulder, then the other, and is dragged out of the door behind the jet.
 export async function ignition(X) {
   const { k, cam, ui, fx, e } = X, on = X.seated; X.seated = false; X.mood('hangar'); const H = X.hangar ??= W.buildHangar(), S = X.siloSet ??= W.buildSilo(); X.use(H.g, S.g); const j = X.jet ??= makeHawk(X), JS = SEAT.JS; e.shadowSize = 14; e.shadowFocus.set(0, 3, 0); j.fly(); j.burn(0); j.root.scale.setScalar(JS); j.root.position.set(0, SEAT.y, 0); j.root.rotation.set(0, 0, 0); H.g.add(j.root); j.lid = true; j.open = 1; j.pilot.root.visible = true; SEAT.reset(H); crowd(X); X.ask = null;
   // outside the blast door: a rock chamber, and in its far wall the round mouth of the tunnel
@@ -49,33 +49,33 @@ export async function ignition(X) {
     return Object.assign(g, { ram: q.bones.ram });
   })(); day.ram.position.z = 0; day.visible = false; X.root.add(day); const T = X.tunnel ??= buildTunnel(); T.g.visible = false; T.lamp.count = 0; T.lake.visible = false; X.root.add(T.g); const fl = burners(X, j, j.b.nac, [[.175, .035, -.43], [-.175, .035, -.43]], { len: 1.0, w: .085 }); fl.set(.01);
   X.crewOff?.(); X.crewOff = null; let crT = 0; const crew = k.every((_, t, dt) => { crT += dt; for (const c of H.crew) c.show(c.w ? (Math.floor(crT * 5 + c.i * .37) & 1) : 2); });
-  // ---- the cockpit. The camera lives in the space of his seat (see cockpit.js) and travels round him, never through him.
+  // ---- the cockpit. The camera lives in the space of his seat (see cockpit.js) and stays behind him.
   const C = X.cockpit ??= buildCockpit(j), arms = pilotArms(C, j); C.g.visible = true; C.reset(); j.root.updateMatrixWorld(true); const near = e.cam.near; e.cam.near = .03; e.cam.updateProjectionMatrix();
   const loc = (x, y, z) => C.g.localToWorld(v3(x, y, z)), cs = { p: v3(), l: v3(), fov: 38, sh: 0 }; if (!on) cam.cut([-3.35, 3.2, 3.3], [0, 2.2, .75], 38); e.post.fade = on ? 0 : e.post.fade; if (!on) X.fade(0, .15);
   cs.p.copy(C.g.worldToLocal(cam.p.clone())); cs.l.copy(C.g.worldToLocal(cam.l.clone())); cs.fov = cam.fov; let inside = true, cjob = 0;
   cam.up = null; cam.track(c => { if (!inside) return; c.p.copy(loc(cs.p.x, cs.p.y, cs.p.z)); c.l.copy(loc(cs.l.x, cs.l.y, cs.l.z)); c.fov = cs.fov; c.roll = 0; });
   // round a point just ahead of his chest
-  const AX = .35, go = (p, l, d, fov = cs.fov, m = 'io') => { const id = ++cjob, P0 = cs.p.clone(), L0 = cs.l.clone(), f0 = cs.fov, a0 = Math.atan2(P0.x, P0.z - AX), r0 = Math.hypot(P0.x, P0.z - AX), a1 = Math.atan2(p[0], p[2] - AX), r1 = Math.hypot(p[0], p[2] - AX); let da = a1 - a0; da -= Math.round(da / (2 * PI)) * 2 * PI; return k.tween(d, q => { if (id !== cjob) return; const a = a0 + da * q, r = lerp(r0, r1, q) + Math.sin(q * PI) * Math.min(.9, Math.abs(da) * .35); cs.p.set(Math.sin(a) * r, lerp(P0.y, p[1], q), AX + Math.cos(a) * r); cs.l.lerpVectors(L0, v3(...l), q); cs.fov = lerp(f0, fov, q); }, m); };
+  const AX = .35, go = (p, l, d, fov = cs.fov, hop = 0, m = 'io') => { const id = ++cjob, P0 = cs.p.clone(), L0 = cs.l.clone(), f0 = cs.fov, a0 = Math.atan2(P0.x, P0.z - AX), r0 = Math.hypot(P0.x, P0.z - AX), a1 = Math.atan2(p[0], p[2] - AX), r1 = Math.hypot(p[0], p[2] - AX); let da = a1 - a0; da -= Math.round(da / (2 * PI)) * 2 * PI; return k.tween(d, q => { if (id !== cjob) return; const a = a0 + da * q, r = lerp(r0, r1, q) + Math.sin(q * PI) * Math.min(.9, Math.abs(da) * .35); cs.p.set(Math.sin(a) * r, lerp(P0.y, p[1], q) + Math.sin(q * PI) * hop, AX + Math.cos(a) * r); cs.l.lerpVectors(L0, v3(...l), q); cs.fov = lerp(f0, fov, q); }, m); };
   let armT = k.every((_, t, dt) => { arms.tick(dt); });
   // under the closing canopy and in
-  ui.launchHud('点火シークエンス', 'Stage 2 · Ignition'); ui.setSync(X.sync); await k.wait(on ? .05 : .3); ui.say('pilot', 'Hawk Vyber — engines, ignition!', 'h4', { jp: 'ホークバイバー、エンジン点火！', min: 1, hold: -.4, mini: true }); A.sfx('servo', .8, 1.2); arms.look(-.24, .06); arms.pose(.3); go(...VIEW.front, 1.5, 64); await k.wait(.35); await k.tween(.85, q => { j.open = 1 - q; }, 'io'); j.open = 0; A.sfx('dock', .5, 1.5); A.sfx('clunk', .6, 1.6); e.addShake(.12); fx.glint(loc(.9, 1.5, 1.9), .5, '#fff', .45);
+  ui.launchHud('点火シークエンス', 'Stage 2 · Ignition'); ui.setSync(X.sync); await k.wait(on ? .05 : .3); ui.say('pilot', 'Hawk Vyber — engines, ignition!', 'h4', { jp: 'ホークバイバー、エンジン点火！', min: 1, hold: -.4, mini: true }); A.sfx('servo', .8, 1.2); arms.look(.04, -.14); arms.pose(.3); go(...VIEW.right, 1.25, 62); await k.wait(.35); await k.tween(.85, q => { j.open = 1 - q; }, 'io'); j.open = 0; A.sfx('dock', .5, 1.5); A.sfx('clunk', .6, 1.6); e.addShake(.12); fx.glint(loc(-.7, 1.2, 2.3), .4, '#fff', .45);
   // four switches. Each one lights up where it stands, and works something you can see through the glass
-  const seq = [['left', '◀', 'CLAMPS'], ['right', '▶', 'TURBINES'], ['up', '▲', 'BLAST DOORS'], ['down', '▼', 'BOOSTERS']]; let ok = 0; const buf = []; // a switch pressed during the previous move still counts
+  const seq = [['right', '▶', 'CLAMPS'], ['left', '◀', 'TURBINES'], ['up', '▲', 'BLAST DOORS'], ['down', '▼', 'BOOSTERS']]; let ok = 0; const buf = []; // a switch pressed during the previous move still counts
   const tag = document.createElement('div'); tag.className = 'swt'; tag.dataset.ui = 1; tag.innerHTML = '<i><b></b><span></span></i>'; tag.onpointerdown = ev => { ev.stopPropagation(); X.in.press(tag.dataset.k); }; ui.root.append(tag); let cur = -1, wait = false; const prj = project(X);
   const mark = ui.layer((g, t, W2, H2, u) => { if (cur < 0 || X.skipping) { tag.classList.remove('on'); return; } const n = seq[cur][0], p = C.knob(n), s = prj(loc(p.x, p.y, p.z)), x = clamp(s[0], .1, .9), y = clamp(s[1], .16, .86), r = u * (5.2 + Math.sin(t * 9) * .5); circle(g, x * W2, y * H2, r, u * .5, HUD.amber); circle(g, x * W2, y * H2, r * (1.7 - (t * 1.1 % 1) * .7), u * .25, HUD.white, .6); tag.style.left = x * 100 + '%'; tag.style.top = y * 100 + '%'; });
   const show = i => { cur = i; if (i < 0) { tag.classList.remove('on'); return; } tag.dataset.k = seq[i][0]; tag.querySelector('b').textContent = seq[i][1]; tag.querySelector('span').textContent = seq[i][2]; tag.classList.remove('on'); void tag.offsetWidth; tag.classList.add('on'); };
-  const hand = { left: 'right', right: 'left', up: 'right', down: 'right' }; // ◀ stands on the left of the picture while we look at his face, and that is his right
+  const hand = { left: 'left', right: 'right', up: 'right', down: 'right' };
   const act = [
-    () => { A.sfx('clunk'); k.tween(.35, q => { H.b.clampL.position.x = 3.6 + q * 2.4; H.b.clampR.position.x = -3.6 - q * 2.4; }, 'back'); fx.dust(v3(3, 1, -1), 4, .9, '#dfe6f4', .7, 1); fx.dust(v3(-3, 1, -1), 4, .9, '#dfe6f4', .7, 1); },
+    () => { A.sfx('clunk'); k.tween(.35, q => { H.b.clampL.position.x = 3.6 + q * 2.4; H.b.clampR.position.x = -3.6 - q * 2.4; }, 'back'); fx.dust(v3(3, 1, -1), 4, .9, '#dfe6f4', .7, 1); fx.dust(v3(-3, 1, -1), 4, .9, '#dfe6f4', .7, 1); fx.dust(v3(-2.3, 1.6, 2.6), 5, .7, '#eef3fc', .8, 2.4); e.addShake(.2); },
     () => { A.sfx('ignite', .8); j.burn(1.2); k.tween(.5, q => fl.set(.5 * q)); A.loop('jet', .35, .8); e.addShake(.25); for (const x of [-1, 1]) fx.glow(v3(x * .6, 2.05, -1.3), 2.6, '#ff9a3c', .5, .9); fx.light('#ffb060', v3(0, 2.4, -2.6), 9); },
     () => { day.visible = T.g.visible = true; k.tween(1.5, q => { T.lamp.count = Math.floor(T.lamps * q / 4) * 4; X.moodMix('hangar', 'shaft', q * .35); }, 'in'); A.sfx('dock', .9); A.sfx('servo'); k.tween(.9, q => { H.b.doorL.position.x = q * 13; H.b.doorR.position.x = -q * 13; }, 'io'); },
     () => { A.sfx('ignite', 1, 1.25); k.tween(.4, q => fl.set(.5 + .5 * q)); e.addShake(.5); A.loop('jet', .6, 1); for (const x of [-1, 1]) fx.dust(v3(x * 6, .4, -1), 4, 1.5, '#e8dcc8', .9, 2.5); },
   ];
   for (let i = 0; i < 4; i++) {
     const n = seq[i][0]; if (X.skipping) { act[i](); continue; }
-    if (i === 2) go(...VIEW.door, .75, 62); if (i === 3) go(...VIEW.back, .45, 62);
-    C.lit(n, 1.2); { const s = hand[n], K = C.knob(n), hover = K.clone().lerp(v3(s === 'left' ? .7 : -.7, .0, .5), .3); hover.y += .12; arms[s](hover, { hand: HAND.open }); arms.look(...LOOK[n]); arms.pose(.26); } if (i === 2) k.wait(.62).then(() => cur === -1 && buf.length === 0 && wait && show(i)); else show(i); wait = true;
-    const t0 = k.t; let miss = 0; await k.until(() => { while (buf.length) if (buf.shift() === n) { ok++; return true; } if (AUTO && k.t - t0 > (i === 2 ? .95 : .45)) return true; if (X.skipping) return true; for (const b of ['left', 'right', 'up', 'down']) if (X.in.hit(b)) { if (b === n) { if (k.t - t0 < (i === 2 ? 2 : 1.4) && !miss) ok++; return true; } miss = 1; A.sfx('bad', .5); } return k.t - t0 > 6; }); if (AUTO) ok = i + 1;
+    if (i === 1) go(...VIEW.door, .8, 62, .45); if (i === 3) { go(...VIEW.back, .45, 62); arms.left(C.grip()); }
+    C.lit(n, 1.2); { const s = hand[n], K = C.knob(n), hover = K.clone().lerp(v3(s === 'left' ? .7 : -.7, .0, .5), .3); hover.y += .12; arms[s](hover, { hand: HAND.open }); arms.look(...LOOK[n]); arms.pose(.26); } if (i === 1) k.wait(.66).then(() => cur === -1 && buf.length === 0 && wait && show(i)); else show(i); wait = true;
+    const t0 = k.t; let miss = 0; await k.until(() => { while (buf.length) if (buf.shift() === n) { ok++; return true; } if (AUTO && k.t - t0 > (i === 1 ? 1 : .45)) return true; if (X.skipping) return true; for (const b of ['left', 'right', 'up', 'down']) if (X.in.hit(b)) { if (b === n) { if (k.t - t0 < (i === 1 ? 2.1 : 1.4) && !miss) ok++; return true; } miss = 1; A.sfx('bad', .5); } return k.t - t0 > 6; }); if (AUTO) ok = i + 1;
     // the glove goes down on it
     wait = false; show(-1); { const s = hand[n]; arms[s](C.knob(n), { hand: HAND.grip }); arms.pose(.09); await k.wait(.07); A.sfx('ok', .7); A.sfx('clunk', .5, 1.7); act[i](); C.lit(n, .5); k.tween(.13, q => { C.flip(n, q); arms[s](C.knob(n), { hand: HAND.grip }); arms.pose(.05); }, 'out'); }
     const t1 = k.t, d = [.5, .55, .6, .4][i]; await k.until(() => { if (i < 3) for (const b of ['left', 'right', 'up', 'down']) if (X.in.hit(b)) buf.push(b); return X.skipping || k.t - t1 > d; });

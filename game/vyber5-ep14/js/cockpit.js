@@ -33,14 +33,14 @@ export function buildCockpit(j) {
   const sw = {}; const mk = (n, p, base) => { q.bone(n + 'B', 'root', ...p); q.bone(n, n + 'B', 0, 0, 0); base(n); sw[n] = { bone: q.bones[n], at: v3(...p), v: 0 }; };
   const slot = (w, l) => n => { q.add(n + 'B', box(w, .05, l, .015), GOLD); for (let i = 0; i < 3; i++) q.add(n + 'B', box(w * 1.02, .052, l * .1, .004), FACE, { p: [0, 0, l * (-.3 + i * .3)] }); };
   const lever = n => { slot(.26, .5)(n); q.add(n, cyl(.035, .03, .34, 12), TRIM); q.add(n, ball(.1), LAMP, { p: [0, .4, 0] }); };
-  mk('left', [-1.2, -.43, .66], lever); mk('right', [1.2, -.455, .30], lever);
+  mk('right', [-1.2, -.43, .66], lever); mk('left', [.80, .60, 1.50], lever); // one on the console under his right hand, one on top of the dash for his left
   mk('up', [-.42, .60, 1.52], n => { slot(.62, .3)(n); for (const x of [-.18, .18]) q.add(n, cyl(.028, .028, .22, 10), TRIM, { p: [x, -.06, 0] }); q.add(n, cyl(.065, .065, .5, 14), LAMP, { p: [-.25, .18, 0], r: [0, 0, -PI / 2] }); });
   mk('down', [-.02, -.56, 1.24], n => { slot(.5, .1)(n); for (const x of [-.14, .14]) q.add(n, cyl(.028, .028, .22, 10), TRIM, { p: [x, .0, .05], r: [-PI / 2, 0, 0] }); q.add(n, cyl(.065, .065, .42, 14), LAMP, { p: [-.21, .0, -.17], r: [0, 0, -PI / 2] }); });
   // the throttle under his left hand
   q.bone('thrB', 'root', 1.2, -.41, .92); q.add('thrB', box(.3, .06, .62, .02), GOLD); q.add('thrB', box(.1, .062, .54, .005), FACE); q.bone('thr', 'thrB', 0, -.05, 0); for (const x of [-.06, .06]) q.add('thr', box(.03, .42, .06, .008), TRIM, { p: [x, .22, 0] }); q.add('thr', cyl(.07, .07, .36, 16), HANDLE, { p: [-.18, .46, 0], r: [0, 0, -PI / 2] }); for (const x of [-.18, .18]) q.add('thr', cyl(.078, .078, .03, 16), GOLD, { p: [x - .015, .46, 0], r: [0, 0, -PI / 2] });
   q.bake({ hi: .5 }); q.emis(0, 0, .9, .25); const mat = n => q.bones[n].children.find(o => o.isMesh).material.uniforms.uEmis.value;
   const C = { g, q, sw, needle: v => { q.bones.needle.rotation.z = -ang(v); }, zone: v => { mat('zone').w = v; }, lit: (n, v) => { mat(n).w = v; }, lever: v => { q.bones.thr.rotation.x = lerp(-.55, .5, v); } };
-  const MV = { left: v => { sw.left.bone.rotation.x = lerp(.55, -.55, v); }, right: v => { sw.right.bone.rotation.x = lerp(-.55, .55, v); }, up: v => { sw.up.bone.position.y = v * .2; }, down: v => { sw.down.bone.position.z = -v * .2; } };
+  const MV = { left: v => { sw.left.bone.rotation.x = lerp(-.75, .1, v); }, right: v => { sw.right.bone.rotation.x = lerp(.55, -.55, v); }, up: v => { sw.up.bone.position.y = v * .2; }, down: v => { sw.down.bone.position.z = -v * .2; } };
   C.flip = (n, v) => { sw[n].v = v; MV[n](v); }; C.reset = () => { for (const n in sw) { C.flip(n, 0); C.lit(n, .15); } C.needle(0); C.lever(0); C.zone(.35); };
   // where the glove takes hold
   const KN = { left: [0, .4, 0], right: [0, .4, 0], up: [0, .2, 0], down: [0, 0, -.19] }; C.knob = n => g.worldToLocal(sw[n].bone.localToWorld(v3(...KN[n]))); C.grip = () => g.worldToLocal(q.bones.thr.localToWorld(v3(.07, .46, 0)));

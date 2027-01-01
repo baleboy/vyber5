@@ -15,7 +15,7 @@ void main(){ vec2 p=(vUv-.5)*2.; float n=texture(uNoise,p*.21+uSeed).r*.6+textur
 const SEA = `uniform vec2 uGo; uniform vec3 uEye; uniform float uA; float H(vec2 p){ return texture(uNoise,p*.0011).r*.5+texture(uNoise,p*.0031+.37).r*.32+texture(uNoise,p*.0085+.7).r*.18; }
 void main(){ vec2 p=vW.xz+uGo; p+=(vec2(texture(uNoise,p*.006).g,texture(uNoise,p*.006+.5).g)-.5)*26.; float n=H(p), m=H(p+vec2(5.,-13.)), g=texture(uNoise,p*.028).r-.5, f=length(vW-uEye); float l=(n-m)*3.4+(n-.5)*1.1+g*.14; vec3 c=mix(vec3(.37,.19,.34),vec3(.50,.25,.37),smoothstep(-.16,-.13,l)); c=mix(c,vec3(.68,.34,.37),smoothstep(.06,.09,l)); c=mix(c,vec3(.90,.55,.42),smoothstep(.25,.28,l)); c=mix(c,vec3(.93,.5,.33),smoothstep(140.,760.,f)*.92); o=vec4(c,uA*(1.-smoothstep(1100.,1400.,f))); }`;
 
-// seize(): hang the blade in his fist. aim(dir, face): which way it points from then on. hands: the test bench's slow pilots.
+// seize(): hang the blade in his fist. aim(dir, face): which way it points from then on. hands: somebody else at the controls, for tests.
 export async function skyCatch(X, { V, S, sword, seize, aim, hands, veil, dive }) {
   const { k, cam, ui, fx, e } = X, over = () => X.skipping, me = hands ?? (bot => AUTO ? bot() : { ax: X.in.ax, ay: X.in.ay });
   const D = v3(), U = v3(), R = v3(1, 0, 0), C = v3(0, 6.5, 0), off = v3(), proj = p => { const q = p.clone().project(e.cam); return [(q.x + 1) / 2, (1 - q.y) / 2, q.z < 1]; };

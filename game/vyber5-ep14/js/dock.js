@@ -11,7 +11,7 @@ const C = { lock: 0, crest: .67, clack: .94, seat: 1.75, level: 2.95, eyes: 3.8,
 const KEY = [[.95, [2.0, 2.3, 3.7], [0, 1.75, .3], 46], [1.75, [1.35, 1.6, 3.0], [0, 1.15, .4], 38], [2.45, [.55, 1.32, 2.2], [0, 1.04, .62], 31], [3.15, [.16, 1.08, 2.0], [0, 1.02, .62], 28], [3.8, [.12, .5, 2.95], [0, .68, .4], 35], [4.7, [-.05, .3, 3.25], [0, .74, .4], 37], [5.9, [-1.1, -.35, 5.4], [0, .5, .1], 43], [7.0, [-1.7, -.95, 6.9], [0, .32, 0], 46]];
 
 export async function dockFilm(X, V, light) {
-  const { k, cam, fx, e } = X; V.reset(); V.root.visible = true; V.root.position.set(0, .02, 0); V.rig.idle = 0; V.rig.set({ ...V.rig.target }); const jet = V.jet, neck = V.b.neck, rest = neck.userData.rest.y, l0 = G.uLight.value.clone(), up0 = (cam.up ?? v3(0, 1, 0)).clone(), sh0 = e.shadowSize, sf0 = e.shadowFocus.clone(); V.eyes(0);
+  const { k, cam, fx, e } = X; V.reset(); V.root.visible = true; V.root.position.set(0, .02, 0); V.rig.idle = 0; V.rig.set({ ...V.rig.target }); V.rig.hold = true; const jet = V.jet, neck = V.b.neck, rest = neck.userData.rest.y, l0 = G.uLight.value.clone(), up0 = (cam.up ?? v3(0, 1, 0)).clone(), sh0 = e.shadowSize, sf0 = e.shadowFocus.clone(); V.eyes(0);
   const H = (...p) => V.head.root.localToWorld(v3(...p)), rel = p => p.clone().sub(O).divideScalar(S).toArray(), K = [[0, rel(cam.p), rel(cam.l), cam.fov], ...KEY], flat = K.map(q => [...q[1], ...q[2], q[3]]);
   // the look target of the flight lies far below: bring it up to the head, on the same line of sight
   { const p = v3(...K[0][1]), d = v3(...K[0][2]).sub(p).normalize(), r = p.distanceTo(v3(0, 1.3, .4)); d.multiplyScalar(r).add(p).toArray(flat[0], 3); }
@@ -29,5 +29,5 @@ export async function dockFilm(X, V, light) {
     [C.eyes, () => { A.sfx('eyes', 1.1); X.flash('#fff2a0', .5, .35); for (const x of [-1, 1]) fx.glint(H(x * .3, .56, .75), 5.5 * F, '#fff6b0', .7); }], [C.eyes + .3, () => A.sfx('power', .8)], [C.end, () => { A.sfx('boom_s', .7); e.addShake(.4); }],
   ];
   pose(); await k.until(() => t >= C.cut || X.skipping, (_, __, dt) => { const a = t; t += dt; pose(); for (const [c, f] of CUES) if (a <= c && t > c) f(); });
-  X.sl.set(0); cam.up = null; neck.position.y = rest; neck.rotation.set(0, 0, 0); G.uLight.value.copy(light); e.shadowSize = 14; e.shadowFocus.set(0, 5, 0); V.reset();
+  V.rig.hold = false; X.sl.set(0); cam.up = null; neck.position.y = rest; neck.rotation.set(0, 0, 0); G.uLight.value.copy(light); e.shadowSize = 14; e.shadowFocus.set(0, 5, 0); V.reset();
 }

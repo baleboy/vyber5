@@ -6,15 +6,16 @@ const Z3 = [0, 0, 0];
 export class Rig {
   constructor(kit) {
     this.kit = kit; this.root = kit.root; this.b = kit.bones; this.cur = {}; this.from = {}; this.target = {}; this.pos = [0, 0, 0]; this.t = 1; this.dur = 1; this.e = ease.io;
-    this.fps = 12; this.acc = 0; this.idle = 1; this.time = Math.random() * 9; this.jit = 0; this.extra = null; this.idleSpeed = 1;
+    this.fps = 12; this.acc = 0; this.idle = 1; this.time = Math.random() * 9; this.jit = 0; this.extra = null; this.hold = false; this.idleSpeed = 1;
     this.set({});
   }
   set(p) { this.target = p; this.from = p; this.t = 1; this.apply(true); return this; }
   to(p, dur = .4, e = ease.io) { this.from = this.snapshot(); this.target = p; this.t = 0; this.dur = dur; this.e = typeof e === 'string' ? ease[e] : e; return new Promise(r => { this.done?.(); this.done = r; }); }
   snapshot() { const o = {}; for (const j of JOINTS) o[j] = this.val(j); o.p = this.val('p'); return o; }
   val(j) { const a = this.from[j] ?? Z3, b = this.target[j] ?? Z3, k = this.e(clamp(this.t)); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
+  // hold: a scene poses the joints itself, so the drawings on twos must not overwrite them
   update(dt) {
-    this.time += dt; if (this.t < 1) { this.t += dt / this.dur; if (this.t >= 1) { this.t = 1; const d = this.done; this.done = null; this._fin = d; } }
+    if (this.hold) return; this.time += dt; if (this.t < 1) { this.t += dt / this.dur; if (this.t >= 1) { this.t = 1; const d = this.done; this.done = null; this._fin = d; } }
     this.acc += dt; if (this.acc >= 1 / this.fps || this._fin) { this.acc %= 1 / this.fps; this.apply(); }
     if (this._fin) { const d = this._fin; this._fin = null; d(); }
   }

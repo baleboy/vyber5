@@ -3,7 +3,7 @@
 // machine's body; everything the player must react to is something the beast, the blade or the street does.
 import { THREE, v3, clamp, lerp, smooth } from './engine.js';
 import { makeVyber, makeBeast, makeSwallow, burners, VP, EP, mix } from './cast.js';
-import { galloping, makeFinish } from './finish.js';
+import { galloping, makeStandoff } from './standoff.js';
 import { A } from './audio.js';
 import { AUTO, rnd } from './core.js';
 
@@ -169,7 +169,7 @@ export default async function lab(X) {
   // --- A. STANDOFF: one stroke. Settle into the stance, let it come, do not bite on the feints.
   // the scene the episode plays (finish.js)
   async function standoff() {
-    stage(); beastAt(25); facing(-15); take([.35, -.62, .5]); e.post.fade = 0; const F = makeFinish(X, { V, M, S, sword, core, aim: point, seize: () => take(), hands, lag: LAG }); const r = await F.standoff({ say: w => line('goro', w === 'start' ? 'It only charges once, Riki. Let it come to you.' : w === 'early' ? 'Too soon! Its head was still up!' : 'Too late! Cut as it reaches you!', w === 'start' ? 2 : 1.6) }); if (!over()) await ending(.16);
+    stage(); beastAt(25); facing(-15); take([.35, -.62, .5]); e.post.fade = 0; const F = makeStandoff(X, { V, M, sword, aim: point, seize: () => take(), hands, lag: LAG }); const r = await F.standoff({ say: w => line('goro', w === 'start' ? 'It only charges once, Riki. Let it come to you.' : w === 'early' ? 'Too soon! Its head was still up!' : 'Too late! Cut as it reaches you!', w === 'start' ? 2 : 1.6) }); if (!over()) await ending(.16);
     return over() ? null : { v: { perfect: 2, good: 1, miss: 0 }[r.grade], s: r.tries === 1 ? 'One stroke' : `The beast read him ${r.tries - 1} time${r.tries > 2 ? 's' : ''} first` };
   }
 

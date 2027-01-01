@@ -32,7 +32,8 @@ X.impact = (d = .14) => { e.post.impact = 1; e.post.invert = 0; k.wait(d * .6).t
 // the harbour tower: 0 whole, 1 broken and leaning over the roofs
 X.towerFall = q => { const t = X.city?.tower; if (!t) return; t.userData.y ??= t.position.y; t.rotation.set(0, 0, q * .5); t.position.y = t.userData.y - q * 5; };
 X.music = (n, o) => A.music(n, o);
-X.slice = (a, n, p, s) => a.kit.mats.forEach(m => { const u = m.uniforms.uClip.value; if (!n) { u.set(0, 0, 0, -9999); m.side = THREE.FrontSide; } else { const q = n.clone().multiplyScalar(s); u.set(q.x, q.y, q.z, q.dot(p)); m.side = THREE.DoubleSide; } m.needsUpdate = true; });
+// keep only the part of an actor on one side of a plane (or of two): n = normal, p = a point on it, s = 1 keeps what lies below n
+X.slice = (a, n, p, s, n2, p2, s2) => a.kit.mats.forEach(m => { const on = (u, n, p, s) => { if (!n) u.set(0, 0, 0, -9999); else { const q = n.clone().multiplyScalar(s); u.set(q.x, q.y, q.z, q.dot(p)); } }; on(m.uniforms.uClip.value, n, p, s); on(m.uniforms.uClip2.value, n2, p2, s2); const side = n ? THREE.DoubleSide : THREE.FrontSide; if (m.side !== side) { m.side = side; m.needsUpdate = true; } });
 X.cine = async f => { X.canSkip = true; ui.skipE.classList.add('on'); try { await f(); } finally { X.skipHit(); X.canSkip = false; ui.skipE.classList.remove('on'); } };
 X.skipHit = () => { X.skipping = ui.skipping = A.skip = false; };
 { const sfx = A.sfx.bind(A), say = A.say.bind(A); A.sfx = (...a) => A.skip ? null : sfx(...a); A.say = n => A.skip || n == null ? 0 : say(n); }

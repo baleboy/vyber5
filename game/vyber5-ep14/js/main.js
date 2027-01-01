@@ -83,7 +83,8 @@ async function step(dt) {
   input.tick(); if (input.hit('tv')) { tv = !tv; layout(); } if (input.hit('full')) document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); if (input.hit('mute') && A.master) A.master.gain.value = A.master.gain.value ? 0 : .9;
   if (input.hit('skip') && X.canSkip) { X.skipping = ui.skipping = A.skip = true; A.hush(); }
   real.tick(dt); if (X.skipping) { for (let i = 0; i < 40 && X.skipping; i++) { k.tick(1 / 20); X.fx.update(1 / 20); await 0; await 0; await 0; } for (const a of X.actors) { a.tick ? a.tick(.1) : a.rig?.update(.1); } } else { k.tick(dt * k.scale); X.fx.update(dt); for (const a of X.actors) { a.tick ? a.tick(dt) : a.rig?.update(dt); } }
-  await 0; ui.tick(dt); cam.update(dt, real.t); glassTick(e); e.render(dt);
+  for (let i = 0; i < 6; i++) await 0; // let the scene get all the way to its next shot before this frame is drawn
+  ui.tick(dt); cam.update(dt, real.t); glassTick(e); e.render(dt);
 }
 let last = 0, busy = false, slow = 0; async function frame(t) { requestAnimationFrame(frame); if (busy || window.MANUAL) return; busy = true; const dt = Math.min(.05, (t - last) / 1000 || .016) * SPEED; const rdt = (t - last) / 1000; last = t; try { await step(dt); } catch (er) { console.error(er); } busy = false;
   // adaptive resolution keeps the action smooth on modest GPUs
@@ -94,10 +95,10 @@ window.STEP = step;
   const ld = document.createElement('div'); ld.className = 'load gauge'; ld.innerHTML = '<div style="margin-bottom:1em;letter-spacing:.2em">LOADING FILM...</div><div class="t"><i style="transform:scaleX(0)"></i></div>'; ui.root.append(ld); const pr = [0, 0, 0], up = () => ld.querySelector('i').style.transform = `scaleX(${(pr[0] + pr[1] + pr[2]) / 3})`;
   await Promise.all([...['Dela', 'Dela Gothic One', 'Reggae', 'Zen'].map(f => document.fonts.load(`40px "${f}"`, 'バイ5薬')), document.fonts.load('800 40px Barlow'), document.fonts.load('700 40px Barlow'), document.fonts.load('600 40px BarlowR')]);
   const imgs = []; for (const s of ['cutA', 'cutB', 'cutC', 'cutN', 'cutG', 'pilot', 'riki', 'prof', 'nagisa', 'nagp', 'goro', 'villain', 'grit']) for (let i = 0; i < 3; i++) imgs.push(`${s}_${i}`); for (const s of ['Bnagisa', 'Bprof', 'Briki', 'Bvillain']) for (let i = 0; i < 3; i++) imgs.push(`${s}_${i}`); imgs.push('eyes_0', 'bg_command_0', 'bg_throne_0', 'trio_0');
-  if (window.LAB) imgs.splice(0, imgs.length, ...['nagp', 'goro', 'riki'].flatMap(s => [0, 1, 2].map(i => `${s}_${i}`))); // a test bench only needs its speakers and one sky
-  const T = window.LAB ? ['red'] : ['day', 'red', 'end']; let n = 0; await Promise.all([loadHuman(), loadImages(imgs, p => { pr[0] = p; up(); }), A.load(p => { pr[1] = p; up(); }), ...T.map(async t => { try { tex[t] = await W.loadTex(`vyber5-ep14/assets/img/sky_${t}.webp`); } catch { console.warn('tex', t); } pr[2] = ++n / T.length; up(); })]); tex.end ??= tex.red;
+  if (window.LAB) imgs.splice(0, imgs.length, ...(window.LAB_ART ?? ['nagp', 'goro', 'riki']).flatMap(s => [0, 1, 2].map(i => `${s}_${i}`))); // a test bench only needs its speakers and one sky
+  const T = window.LAB_ART ? [] : window.LAB ? ['red'] : ['day', 'red', 'end']; let n = 0; await Promise.all([loadHuman(), loadImages(imgs, p => { pr[0] = p; up(); }), A.load(p => { pr[1] = p; up(); }), ...T.map(async t => { try { tex[t] = await W.loadTex(`vyber5-ep14/assets/img/sky_${t}.webp`); } catch { console.warn('tex', t); } pr[2] = ++n / T.length; up(); })]); tex.end ??= tex.red;
   ld.remove(); e.post.fade = 1; last = performance.now(); requestAnimationFrame(frame); window.READY = 1; window.go = () => { };
-  if (window.LAB) { X.city = W.buildCity(); return (await import(window.LAB)).default(X); } // a test bench instead of the episode
+  if (window.LAB) { if (!window.LAB_ART) X.city = W.buildCity(); return (await import(window.LAB)).default(X); } // a test bench instead of the episode
   const from = qs.get('scene'), order = ['title', 'prologue', 'card', 'base', 'chute', 'ignition', 'flight', 'docking', 'battle', 'epilogue', 'results'];
   const run = { title, prologue: () => L.prologue(X), card: episodeCard, base: () => L.base(X), chute: () => scramble(X), ignition: () => L.ignition(X), flight: () => L.flight(X), docking: () => L.docking(X), battle: () => battle(X), epilogue: () => epilogue(X), results };
   if (from) { X.sync = +(qs.get('sync') || .6); X.at = qs.get('at'); X.city ??= W.buildCity(); if (['chute', 'ignition', 'flight', 'docking'].includes(from)) A.music('launch'); }

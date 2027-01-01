@@ -4,7 +4,7 @@ import { plate, Kit, paint } from './geo.js';
 const C = c => new THREE.Color(c);
 const PG = new THREE.PlaneGeometry(1, 1);
 
-const BB_VERT = `out vec2 vUv; out vec3 vW; uniform float uRot; void main(){ vUv=uv; vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.); float sx=length(modelMatrix[0].xyz), sy=length(modelMatrix[1].xyz); vec2 p=position.xy*vec2(sx,sy); float cs=cos(uRot),sn=sin(uRot); p=mat2(cs,sn,-sn,cs)*p; c.xy+=p; vW=vec3(0.); gl_Position=projectionMatrix*c; }`;
+export const BB_VERT = `out vec2 vUv; out vec3 vW; uniform float uRot; void main(){ vUv=uv; vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.); float sx=length(modelMatrix[0].xyz), sy=length(modelMatrix[1].xyz); vec2 p=position.xy*vec2(sx,sy); float cs=cos(uRot),sn=sin(uRot); p=mat2(cs,sn,-sn,cs)*p; c.xy+=p; vW=vec3(0.); gl_Position=projectionMatrix*c; }`;
 
 const EXPL = `uniform float uK,uSeed,uSmoke,uPal; 
 vec4 N(vec2 p){ return texture(uNoise,p); }

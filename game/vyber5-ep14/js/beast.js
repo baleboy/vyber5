@@ -162,7 +162,7 @@ export class BeastRig {
   val(j) { const a = this.from[j] ?? Z, b = this.target[j] ?? Z, k = this.e(clamp(this.t)); return [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * k); }
   set(p) { this.from = this.target = p; this.t = 1; this.apply(); return this; }
   to(p, dur = .4, e = ease.io) { const s = { p: this.val('p') }; for (const n of this.names) s[n] = this.val(n); this.from = s; this.target = p; this.t = 0; this.dur = dur; this.e = typeof e === 'string' ? ease[e] : e; return new Promise(r => { this.done?.(); this.done = r; }); }
-  update(dt) { this.time += dt; let fin = null; if (this.t < 1 && (this.t += dt / this.dur) >= 1) { this.t = 1; fin = this.done; this.done = null; } this.acc += dt; if (this.acc >= 1 / this.fps || fin) { this.acc %= 1 / this.fps; this.apply(); } fin?.(); }
+  update(dt) { if (this.hold) return; this.time += dt; let fin = null; if (this.t < 1 && (this.t += dt / this.dur) >= 1) { this.t = 1; fin = this.done; this.done = null; } this.acc += dt; if (this.acc >= 1 / this.fps || fin) { this.acc %= 1 / this.fps; this.apply(); } fin?.(); }
   apply() {
     const T = this.time, I = this.idle, br = Math.sin(T * 1.7) * I;
     for (const n of this.names) { let [x, y, z] = this.val(n), i = parseInt(n.slice(1)) || 0; if (/^n\d/.test(n)) { x += Math.sin(T * 1.5 - i * .5) * .022 * I; y += Math.sin(T * .9 - i * .4) * .03 * I; } else if (/^t\d/.test(n)) { x += Math.sin(T * 1.6 - i * .55) * .025 * I; y += Math.sin(T * 1.2 - i * .5) * .075 * I; } else if (/^c\d/.test(n)) x += Math.sin(T * 1.4 + i + (n[2] === 'L' ? 1 : 0)) * .025 * I; else if (n === 'jaw') x += (br + 1) * .02; if (this.jit) { x += (Math.random() - .5) * this.jit; z += (Math.random() - .5) * this.jit; } this.b[n].rotation.set(x, y, z); }

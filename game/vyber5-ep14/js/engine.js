@@ -68,7 +68,7 @@ export function celMaterial(opts = {}) {
       uHi: { value: opts.hi ?? .12 },   // how much paint colour stays in the highlight
       uEmis: { value: new THREE.Vector4(1, 0, 0, 0) },
       uEmisCol: { value: [new THREE.Color(1, .95, .5), new THREE.Color(1, .5, .2), new THREE.Color(.5, .9, 1), new THREE.Color(1, .2, .3)] },
-      uClip: { value: new THREE.Vector4(0, 0, 0, -9999) }, uTintC: { value: new THREE.Color(1, 1, 1) }, uHit: { value: 0 }, uDissolve: { value: 0 }, uIdOff: { value: Math.random() },
+      uClip: { value: new THREE.Vector4(0, 0, 0, -9999) }, uTintC: { value: new THREE.Color(1, 1, 1) }, uHit: { value: 0 }, uDissolve: { value: 0 }, uCrack: { value: new THREE.Vector4(0, 0, 0, 0) }, uIdOff: { value: Math.random() },
       uFogK: { value: opts.fog ?? 0.35 }, uThr: { value: opts.thr ?? 0.12 },
     },
     vertexShader: `
@@ -78,9 +78,12 @@ export function celMaterial(opts = {}) {
         vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vNw=normalize(mat3(modelMatrix)*normal);
         vN=normalize(normalMatrix*normal); vec4 v=viewMatrix*w; vZ=-v.z; gl_Position=projectionMatrix*v; }`,
     fragmentShader: LIGHT_GLSL + `
-      uniform vec4 uEmis; uniform vec3 uEmisCol[4]; uniform vec4 uClip; uniform vec3 uTintC; uniform float uHit,uDissolve,uIdOff,uFogK,uThr,uHi;
+      uniform vec4 uEmis; uniform vec3 uEmisCol[4]; uniform vec4 uClip,uCrack; uniform vec3 uTintC; uniform float uHit,uDissolve,uIdOff,uFogK,uThr,uHi;
       in vec3 vC,vS,vN,vW,vNw; in vec4 vI; in float vZ;
       layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
+      // distance to the nearest edge of a broken-up solid: where the cracks run
+      vec3 h3(vec3 p){ p=fract(p*vec3(.1031,.103,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
+      float rift(vec3 p){ vec3 i=floor(p),f=p-i; float a=9.,b=9.; for(int x=-1;x<2;x++) for(int y=-1;y<2;y++) for(int z=-1;z<2;z++){ vec3 g=vec3(x,y,z),q=g+h3(i+g)-f; float d=dot(q,q); if(d<a){ b=a; a=d; } else if(d<b) b=d; } return sqrt(b)-sqrt(a); }
       void main(){
         vec3 N=normalize(vNw); if(!gl_FrontFacing) N=-N;
         if(uClip.w>-9000.){ if(dot(vW,uClip.xyz)>uClip.w) discard; if(!gl_FrontFacing){ float hh=texture(uNoise,vW.xy*.2+uTime12).g; o0=vec4(mix(vec3(1.,.45,.1),vec3(1.,.95,.6),step(.5,hh)),.9); o1=vec4(0.,0.,1.5,vZ); return; } }
@@ -110,6 +113,7 @@ export function celMaterial(opts = {}) {
         float em=0.; int ch=int(vI.z+.5);
         if(ch>0){ float e=uEmis[ch-1]; c=mix(c,uEmisCol[ch-1],clamp(e,0.,1.)); em=max(e,0.)*vI.w; }
         c*=uTintC;
+        if(uCrack.w>0.){ float R=uCrack.w-length(vW-uCrack.xyz); if(R>0.){ vec3 w=vW*.62; w*=1.25; w+=(texture(uNoise,vW.xy*.05+vW.z*.04).rgb-.5)*.45; float rw=rift(w); if(rw<min(.02+R*.008,.075)||(rw<.2&&rift(w*2.7+5.)<.05)) c=vec3(.05,.03,.05); } }
         c=mix(c,vec3(1.),uHit);
         float f=smoothstep(uFogNear,uFogFar,vZ)*uFogK; c=mix(c,uFogCol,f);
         o0=vec4(c,em); o1=vec4(octa(normalize(vN)),fract(vI.x+uIdOff*.37)*.98+.01+1.,vZ);

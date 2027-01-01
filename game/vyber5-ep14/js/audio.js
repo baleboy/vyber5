@@ -12,9 +12,10 @@ class Audio {
   }
   resume() { this.init(); if (this.c.state !== 'running') this.c.resume(); }
   async load(onp) {
-    this.init(); const all = [...SFX.map(n => ['sfx/' + n, n]), ...BGM.map(n => ['bgm/' + n, 'm_' + n])]; let d = 0;
-    await Promise.all(all.map(async ([p, k]) => { try { const r = await fetch('vyber5-ep14/assets/audio/' + p + '.ogg'); this.buf[k] = await this.c.decodeAudioData(await r.arrayBuffer()); } catch (e) { console.warn('audio', p, e.message); } onp?.(++d / all.length); }));
+    this.init(); const all = [...SFX.map(n => ['sfx/' + n, n]), ...(window.LAB_MUSIC ?? BGM).map(n => ['bgm/' + n, 'm_' + n])]; let d = 0;
+    await Promise.all(all.map(async ([p, k]) => { await this.get(p, k); onp?.(++d / all.length); }));
   }
+  async get(p, k) { try { const r = await fetch('vyber5-ep14/assets/audio/' + p + '.ogg'); this.buf[k] = await this.c.decodeAudioData(await r.arrayBuffer()); } catch (e) { console.warn('audio', p, e.message); } }
   src(k, out, { vol = 1, rate = 1, loop = false, when = 0 } = {}) { const b = this.buf[k]; if (!b || !this.c) return null; const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = b; s.playbackRate.value = rate; s.loop = loop; g.gain.value = vol; s.connect(g); g.connect(out); s.start(this.c.currentTime + when); return { s, g, stop: (t = .1) => { try { g.gain.setTargetAtTime(0, this.c.currentTime, t / 3); s.stop(this.c.currentTime + t * 2); } catch { } } }; }
   sfx(k, vol = 1, rate = 1, when = 0) { return this.src(k, this.fx, { vol, rate: rate * (.97 + Math.random() * .06), when }); }
   loop(k, vol = 1, rate = 1) { this.loops[k]?.stop(); return this.loops[k] = this.src(k, this.fx, { vol, rate, loop: true }); }

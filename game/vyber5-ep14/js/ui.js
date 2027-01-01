@@ -32,8 +32,8 @@ export class UI {
   }
   layer(draw) { const l = { t: 0, draw }; this.layers.add(l); return { l, off: () => { this.layers.delete(l); this.dirty = true; } }; }
   // ---- dialogue: waits for the voice, or for the player to move on
-  async say(who, txt, vo, { nf = false, jp = '', radio = false, min = 1.1, hold = .25, keep = false } = {}) {
-    const c = CAST[who], id = this.sayId = (this.sayId ?? 0) + 1; const d = this.d; d.classList.remove('radio', 'evil'); d.classList.toggle('nf', nf); if (radio) d.classList.add('radio'); d.classList.toggle('mini', radio && !!this.play); if (c.evil) d.classList.add('evil');
+  async say(who, txt, vo, { nf = false, jp = '', radio = false, min = 1.1, hold = .25, keep = false, mini = false } = {}) {
+    const c = CAST[who], id = this.sayId = (this.sayId ?? 0) + 1; const d = this.d; d.classList.remove('radio', 'evil'); d.classList.toggle('nf', nf); if (radio) d.classList.add('radio'); d.classList.toggle('mini', mini || (radio && !!this.play)); if (c.evil) d.classList.add('evil');
     this.portrait.forEach((p, i) => { const s = IMG[c.img + '_' + i] ?? IMG[c.img + '_0']; if (s) p.src = s.src; p.classList.toggle('on', i === 0); }); d.querySelector('.who').innerHTML = `${c.n}<i>${c.jp}</i>`; d.querySelector('.bar3').style.width = `calc(${d.querySelector('.who').offsetWidth}px + var(--u)*9)`; d.querySelector('.txt').textContent = txt; d.querySelector('.jp').textContent = jp;
     d.classList.add('on'); const len = vo ? A.say(vo) : 0; this.cur = { talk: true }; const t0 = this.k.t, need = Math.max(min, len + hold, .5 + txt.length * .045); await this.k.until(() => this.k.t - t0 > need || (this.k.t - t0 > .35 && (this.in.hit('ok') || this.skipping))); if (id !== this.sayId) return; if (this.k.t - t0 < need) A.hush(); if (!keep) { d.classList.remove('on'); await this.k.wait(.1); }
   }

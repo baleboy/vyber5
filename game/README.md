@@ -69,6 +69,7 @@ URL extras: `?auto` lets the game play itself, `?scene=battle` (title, prologue,
 * `js/hud.js` — rings, lane arrows and gun sights: projections of light, used in every section.
 * `js/human_build.js` sculpts Riki; `node tools/bake_human.mjs` (run in `vyber5-ep14`) turns it into `assets/models/riki.bin.gz`; `js/human.js` skins and animates it.
 * `finalelab.html` — test bench with six variants of the finale (`js/finalelab.js`), not part of the episode.
+* `catchlab.html` — three ways to catch the Star Blade when Nagisa drops it (`js/catchlab.js`, on the same bench), not part of the episode.
 * `dayfight.html` — one-minute test fight in the style of a 1972 broadcast (`js/dayfight.js`, effects in `js/fx72.js`), not part of the episode. Its sounds (`assets/audio/tv72`) are synthesised by `tools/make_tv72.py`; nothing is sampled. `?at=claw|grip|duel|kill|heel|away` starts part-way.
 * Viewers: `robot.html`, `beast.html`, `team.html`, `human.html`, `docktest.html`.
 

@@ -50,7 +50,7 @@ const MOODS = {
   // the way out: shaft, lake bed, cave, and the bright mist behind the waterfall
   shaft: { l: [.25, .8, -.5], pl: '#ffe9cc', ps: '#6a6ea8', fog: '#15163e', n: 70, f: 520, lt: '#fff4e4', st: '#d4d8ff', sh: 0 },
   deep: { l: [.15, .95, -.2], pl: '#dff6ff', ps: '#5a86b8', fog: '#1f6f9e', n: 60, f: 520, lt: '#eafaff', st: '#b4d4f4', sh: 0 },
-  cave: { l: [.3, .7, -.5], pl: '#ece0ff', ps: '#7a72b4', fog: '#93b8ec', n: 40, f: 430, lt: '#fff2ea', st: '#d0c8f4', sh: 0 },
+  cave: { l: [.2, .85, -.45], pl: '#e2f6ff', ps: '#5078a8', fog: '#7fd0e6', n: 40, f: 440, lt: '#f0fbff', st: '#b4d0f0', sh: 0 },
   mist: { l: [.1, .5, .85], pl: '#f4fdff', ps: '#8a98cc', fog: '#dff6ff', n: 20, f: 300, lt: '#ffffff', st: '#dce8ff', sh: 0 },
   hangar: { l: [.32, .85, .32], pl: '#f0f2ff', ps: '#7880b4', fog: '#5a6aa0', n: 34, f: 170, lt: '#ffffff', st: '#e4e6ff', sh: 1 },
 };

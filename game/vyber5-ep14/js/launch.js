@@ -140,7 +140,7 @@ export async function docking(X) {
     A.sfx('servo', 1, .6); cam.cut([5.5, 1.6, 15], [0, 2.5, 0], 50); k.tween(3.0, q => { L.b.plat.position.y = lerp(-14, 0, q); }, 'io'); e.shake = .25; cam.move([4.5, 1.4, 14], [0, 6.2, 0], 3.0, 'io'); await k.wait(1.55); cam.cut([-2.4, -1.5, 6.6], [0, 1.2, 0], 42); cam.move([-1.8, 8.6, 6.6], [0, 8.6, 0], 1.5, 'io'); await k.wait(1.55); A.sfx('clunk', 1.2); e.addShake(.8); fx.dust(v3(0, .2, 0), 8, 2.2, '#e4f6ff', 1, 7);
     cam.cut([3.2, 1.0, 12.5], [0, 6, 0], 52, .05); cam.move([-3.2, 1.0, 12.5], [0, 6.2, 0], 1.7, 'lin'); await k.wait(1.6);
   });
-  // ---- one take, flown by hand: out of the waterfall, over the giant, down into the head (dive.js), and round to the cockpit (dock.js)
+  // ---- one take, flown by hand: out of the canyon, over the giant, down into the head (dive.js), and round to the cockpit (dock.js)
   e.post.fade = 0; L.b.plat.position.y = 0; L.b.hL.position.x = 9.2; L.b.hR.position.x = -9.2; X.root.add(j.root); const fl = burners(X, j, j.b.nac, [[.175, .035, -.43], [-.175, .035, -.43]], { len: 1.1, w: .085 }), lt = G.uLight.value.clone(); ui.launchHud('合体アプローチ', 'Stage 4 · Dock with Vyber 5'); ui.setSync(X.sync); A.loop('jet', .4, 1.1);
   X.canSkip = true; const got = X.skipping ? null : await diveIn(X, v, j, fl, () => ui.yell({ set: 'cutA', jp: 'バイバー|オン!!', en: 'VYBER ON!!' }));
   X.canSkip = false; X.skipHit(); if (!got) { cam.up = null; G.uLight.value.copy(lt); }

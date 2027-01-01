@@ -1,10 +1,11 @@
-// The docking, flown by the player in one unbroken take: out of the waterfall, along a line of light rings that climbs over the sleeping giant,
+// The docking, flown by the player in one unbroken take: out of the canyon, along a line of light rings that climbs over the sleeping giant,
 // over the top, and nose first down into its open head. dock.js picks the camera up where this lets go of it.
 // Off the line at the decision height, the Hawk breaks away and comes round again; the third time the beam pulls it in.
 import { THREE, v3, clamp, lerp, smooth, ease, G } from './engine.js';
 import { SEAT as SLOT, SHAFT } from './vyber_e.js';
 import { AUTO, rnd } from './core.js';
 import { holoRing, unholo, cross, corners, label, HUD } from './hud.js';
+import { gorge } from './world.js';
 import { A } from './audio.js';
 const PI = Math.PI, X1 = v3(1, 0, 0), damp = (r, dt) => 1 - Math.exp(-dt * r);
 // attitude of a jet flying along f in the plane x = 0: its left wing stays on +x, whatever the nose does
@@ -15,8 +16,9 @@ export async function diveIn(X, v, j, fl, shout) {
   const H = (...p) => v.head.root.localToWorld(v3(...p)), slot = H(SLOT.p.x, SLOT.p.y, SLOT.p.z), GO = slot.y + 4.4, zs = slot.z; // GO: decision height
   // the line: s metres along it, then x to the side and b towards the jet's back
   const C = new THREE.CatmullRomCurve3([v3(0, 33, -108), v3(0, 34.5, -88), v3(0, 38, -62), v3(0, 44, -37), v3(0, 52, -15), v3(0, 55.6, -6.2), v3(0, 54.6, -1.6), v3(0, 50, zs - .1), v3(0, 44, zs), v3(0, 30, zs), v3(0, slot.y, zs)], false, 'centripetal'); C.arcLengthDivisions = 800; const L = C.getLength(), sY = y => L - (y - slot.y), S1 = L - (50 - slot.y), S0 = S1 - 13; // S0..S1: over the top
-  const at = s => C.getPointAt(clamp(s / L)), tan = s => C.getTangentAt(clamp(s / L, 0, .9999)), up = v3(), n = v3();
-  let s = 0, sp = 15, x = 0, b = 0, vx = 0, vb = 0, bank = 0, pit = 0, t = 0, tries = 1, res = null, off = 9, hits = 0, total = 0, told = 0, lamp = 0, cl = 0, clock = 0;
+  const ext = s => { const z = -108 + s; return v3(gorge(z), 33 + s * .085 - 7 * smooth(-s / 60), z); }; // before the line: down in the canyon
+  const at = s => s < 0 ? ext(s) : C.getPointAt(clamp(s / L)), tan = s => s < 0 ? ext(s + .5).sub(ext(s - .5)).normalize() : C.getTangentAt(clamp(s / L, 0, .9999)), up = v3(), n = v3();
+  let s = -92, sp = 15, x = 0, b = 0, vx = 0, vb = 0, bank = 0, pit = 0, t = 0, tries = 1, res = null, off = 9, hits = 0, total = 0, told = 0, lamp = 0, cl = 0, clock = 0;
   const pos = v3(), qj = new THREE.Quaternion(), qc = new THREE.Quaternion(), l0 = v3(.4, .75, -.6).normalize(), l1 = v3(-.35, .8, .5).normalize();
   const put = (bk = 0, pt = 0, yw = 0) => { j.root.position.copy(pos); j.root.quaternion.copy(qj).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pt, yw, bk, 'YXZ'))); };
   // camera: rides behind the tail and turns a little later than the jet; on the way in it keeps an eye on the giant below
@@ -37,7 +39,7 @@ export async function diveIn(X, v, j, fl, shout) {
   const sight = ui.layer((g, _, W, Hh, u) => { if (res || over() || w0 < 1 || hold) return; const d = pos.distanceTo(slot), a = prj(slot.clone().setY(slot.y + .6)), dv = smooth((s - S0) / 12), nose = pos.clone().addScaledVector(n.set(0, 0, 1).applyQuaternion(j.root.quaternion), lerp(16, d * .88, dv)), q = prj(nose), ok = dv > .5 && Math.hypot(x, b) < .55, col = ok ? HUD.green : HUD.amber, z = Math.max(u * 3, u * 96 / Math.max(6, d)); g.globalAlpha = smooth((clock - 1.2) / .5); if (a[2]) { corners(g, a[0] * W, a[1] * Hh, z, u * .42, col); if (dv < .5) label(g, `VYBER 5  ${Math.round(d * 3)} m`, a[0] * W + z + u * 1.6, a[1] * Hh, u * 2.6, HUD.white); } if (q[2]) cross(g, q[0] * W, q[1] * Hh, u * 1.8, u * .42, col); });
 
   // ---- the camera leaves the giant's face, looks up over his head, and there comes the Hawk
-  { const p0 = cam.p.clone(), l00 = cam.l.clone(), mid = v3(-6.5, 19, 7), far0 = v3(0, 33, -100); cam.fov = 52;
+  { const p0 = cam.p.clone(), l00 = cam.l.clone(), mid = v3(-6.5, 19, 7), far0 = v3(4, 30, -125); cam.fov = 52;
     start = (p, l, w) => { const c = pos, q = smooth((w - .34) / .66), r = smooth(w / .42), a = p0.clone().lerp(mid, r); const P1 = c.clone().add(v3(-11, 2, 15)), P2 = c.clone().add(v3(-9, 2.4, -2)), i = 1 - q; const P = a.multiplyScalar(i * i * i).addScaledVector(P1, 3 * i * i * q).addScaledVector(P2, 3 * i * q * q).addScaledVector(p, q * q * q); const T = l00.clone().lerp(far0, smooth(w / .36)).lerp(c, smooth((w - .3) / .2)).lerp(l, smooth((w - .72) / .28)); p.copy(P); l.copy(T); }; }
   j.root.visible = false; let out = false; A.sfx('whoosh', .7, .7); ui.hint('<b>ARROWS</b> FLY THROUGH THE RINGS', true);
 
@@ -45,9 +47,9 @@ export async function diveIn(X, v, j, fl, shout) {
     const easy = tries > 2, ga = rnd(6.28), gb = rnd(6.28); let state = 0; if (tries === 1) { qj.copy(att(tan(0))); qc.copy(qj); }
     await k.until(() => state || over(), (_, __, dt) => {
       t += dt; clock += dt; if (w0 < 1) w0 = Math.min(1, w0 + dt / 2.5);
-      if (!out && w0 > .2) { out = true; j.root.visible = true; A.sfx('splash', .8); A.sfx('jet', .6, 1.1); const p = v3(0, 33.5, -100); fx.dust(p, 10, 4.5, '#eefaff', 1.0, 9); }
+      if (!out) { out = true; j.root.visible = true; A.sfx('jet', .8, .9); } if (out === true && s > -14) { out = 2; A.sfx('whoosh', 1, .9); }
       // speed: cruise, ease over the top, then fall; the last metres are slow
-      const D = smooth((s - S0) / (S1 - S0)), d = L - s; if (s < S0 + 4) sp = lerp(sp, s < S0 - 16 ? 17.5 : 12, damp(1.6, dt)); else sp = d < 15 ? lerp(sp, 7.5, damp(2.6, dt)) : Math.min(18.5, sp + dt * 3.4); if (out) s = Math.min(L - .01, s + sp * dt * (tries === 1 && w0 < 1 ? lerp(1.35, 1, w0) : 1));
+      const D = smooth((s - S0) / (S1 - S0)), d = L - s; if (s < S0 + 4) sp = lerp(sp, s < S0 - 16 ? 17.5 : 12, damp(1.6, dt)); else sp = d < 15 ? lerp(sp, 7.5, damp(2.6, dt)) : Math.min(18.5, sp + dt * 3.4); if (out) s = Math.min(L - .01, s + (sp * (tries === 1 && w0 < 1 ? lerp(1.35, 1, w0) : 1) + (tries === 1 ? 118 * (1 - smooth(clock / 1.45)) : 0)) * dt);
       const near = clamp(1 - (d - 3) / 16) * D, nx = rings.find(r => !r.done); let ax = X.in.ax, ay = X.in.ay; if (w0 < .85) ax = ay = 0;
       X.ask = { k: 'aim', x: x - (nx ? nx.x : 0), y: (nx ? nx.b : 0) - b };
       if (AUTO) { const gx = nx ? nx.x : 0, gb = nx ? nx.b : 0; ax = clamp((x - gx) * 1.6 + vx * .5, -1, 1); ay = clamp((gb - b) * 1.6 - vb * .5, -1, 1); }

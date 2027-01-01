@@ -3,6 +3,7 @@
 // machine's body; everything the player must react to is something the beast, the blade or the street does.
 import { THREE, v3, clamp, lerp, smooth } from './engine.js';
 import { makeVyber, makeBeast, makeSwallow, burners, VP, EP, mix } from './cast.js';
+import { galloping, makeFinish } from './finish.js';
 import { A } from './audio.js';
 import { AUTO, rnd } from './core.js';
 
@@ -41,7 +42,7 @@ export default async function lab(X) {
   const queue = []; const hands = bot => { if (!AUTO) return { ax: X.in.ax, ay: X.in.ay, ok: X.in.hit('ok'), held: X.in.held('ok') }; const w = { ax: 0, ay: 0, held: false, ...bot() }; w.ax = clamp(w.ax + rnd(-NOISE, NOISE), -1, 1); queue.push(w); const r = queue.length > LAG ? queue.shift() : { ax: 0, ay: 0, held: false }; r.ok = r.held && !hands.was; hands.was = r.held; return r; };
   // what the buttons do is said once, before it starts; then the screen is clear
   const teach = async (html, d = 2.2) => { if (X.in.touch) html = html.replace(/(HOLD )?<b>▲<\/b>/g, '<b>DRAG UP</b>'); ui.hint(html, true); k.wait(d + .8).then(() => ui.hint()); if (!AUTO) { X.in.hits.clear(); } await k.wait(.25); };
-  const line = (who, txt, min = 1.4) => { ui.chat(who, txt, null, { min, mini: window.LAB_SET === 'catch' }); };
+  const line = (who, txt, min = 1.4) => { ui.chat(who, txt, null, { min }); };
   const stop = async (d = .1, s = .05) => { const s0 = k.scale; k.scale = s; await k.wait(d * s); k.scale = s0; };
   const hurt = (p, a = 1) => { A.sfx('hit', 1.2); A.sfx('boom_s', .9); e.addShake(1.3 * a); fx.explosion(p, 2.6 * a, { dur: .5 }); fx.sparks(p, 22, '#ffd080', 22, .5, 1.8); V.kit.each(u => u.uHit.value = .8); k.wait(.09).then(() => V.kit.each(u => u.uHit.value = 0)); };
 
@@ -49,9 +50,7 @@ export default async function lab(X) {
   // a running giant, drawn on twos; sw: the arm that trails the sword
   const stride = (ph, { lean = .34, sw = false, amp = 1 } = {}) => { const s = Math.sin(ph) * amp, c = Math.cos(ph), leg = (s, c) => [-.28 - .85 * s, .32 + .95 * Math.max(0, c) * amp]; const [hl, kl] = leg(s, c), [hr, kr] = leg(-s, -c); return { hips: [lean, -.16 * s, 0], waist: [.06, .1 * s, 0], chest: [.04, .22 * s, 0], neck: [-lean - .05, -.16 * s, 0], hipL: [hl - lean * .5, 0, .08], knL: [kl, 0, 0], anL: [.1 - .25 * s, 0, -.06], hipR: [hr - lean * .5, 0, -.08], knR: [kr, 0, 0], anR: [.1 + .25 * s, 0, .06], shL: [.1 + .8 * s, 0, .22], elL: [-1.35, 0, -.1], shR: sw ? [.55, 0, -.55] : [.1 - .8 * s, 0, -.22], elR: sw ? [-.25, 0, 0] : [-1.35, 0, .1] }; };
   const runner = () => { let ph = 0, last = 0, acc = 0; return (dt, rate, o) => { ph += dt * rate; acc += dt; if (acc > 1 / 12) { acc %= 1 / 12; V.rig.set(stride(ph, o)); } const n = Math.floor(ph / PI + .5); if (n !== last) { last = n; const p = V.root.position; if (p.y < .3) { A.sfx('step', .8, .9); e.addShake(.22); fx.dust(v3(p.x - .5, .3, p.z + (n % 2 ? .8 : -.8)), 3, 1.7, '#c09a84', .55, 2); } } }; };
-  // the beast at a gallop: forelegs together, hind legs together, the spine working between them
-  const gallop = (ph, base) => { const F = (o, x) => { const s = Math.sin(ph + o), c = Math.cos(ph + o); return x ? [-.1 - .75 * s, .15 + .8 * Math.max(0, c)] : [.05 - .7 * s, .1 + .7 * Math.max(0, c)]; }; const [a, b] = F(0, 1), [c, d] = F(.45, 1), [f, g] = F(PI, 0), [h, i] = F(PI + .4, 0); return { ...base, p: [0, -.1 + .45 * Math.max(0, Math.sin(ph + .8)), 0], body: [.1 * Math.sin(ph + 1.4), 0, 0], fhL: [a, 0, .1], fkL: [b, 0, -.1], fhR: [c, 0, -.1], fkR: [d, 0, .1], rhL: [f, 0, 0], rkL: [g, 0, 0], rhR: [h, 0, 0], rkR: [i, 0, 0] }; };
-  const galloper = base => { let ph = 0, acc = 0, last = 0; return (dt, rate) => { ph += dt * rate; acc += dt; if (acc > 1 / 12) { acc %= 1 / 12; M.rig.set(gallop(ph, base)); } const n = Math.floor(ph / PI); if (n !== last) { last = n; A.sfx('step', 1.1, .7); e.addShake(.3); const p = M.root.position; fx.dust(v3(p.x + rnd(-3, 3), .3, p.z + rnd(-2, 2)), 4, 2.4, '#c09a84', .7, 3); } }; };
+  const galloper = galloping(X, M);
   // fire that travels: seen coming, lighting the road beneath it
   const fire = () => {
     const L = []; const o = {
@@ -168,32 +167,10 @@ export default async function lab(X) {
   }
 
   // --- A. STANDOFF: one stroke. Settle into the stance, let it come, do not bite on the feints.
+  // the scene the episode plays (finish.js)
   async function standoff() {
-    stage(); const HOMEX = -15, FAR = 25; let bars = 0, tries = 0, won = null; const L = ui.layer((g, _, W, H) => { g.fillStyle = '#050308'; const h = H * .1 * bars; g.fillRect(0, 0, W, h); g.fillRect(0, H - h, W, h + 1); }); X.music(null, { fade: .2 }); A.loop('wind', .8, .8); facing(HOMEX); beastAt(FAR); V.air = false; k.tween(.8, q => { bars = q; }); e.post.fade = 0;
-    // blade low behind him, weight on the front foot
-    const coil = { p: [0, -.75, .1], hips: [.12, -.75, 0], waist: [.12, -.2, 0], chest: [.14, -.25, 0], neck: [-.2, 1.1, 0], shR: [.35, -.3, -.35], elR: [-.55, 0, .2], shL: [-.55, -.35, -.2], elL: [-1.35, 0, -.4], hipL: [-1.0, .35, .35], knL: [1.05, 0, 0], anL: [-.1, 0, -.25], hipR: [.45, -.3, -.35], knR: [.55, 0, 0], anR: [-.8, 0, .3] }, loose = mix(VP.swordAfter, { neck: [0, -.3, 0] });
-    take([-.35, -.5, .45]); V.rig.set(loose); line('goro', 'It only charges once, Riki. Let it come to you.', 2); teach('HOLD <b>SPACE</b> TAKE THE STANCE — LET GO TO STRIKE', 3);
-    while (!won && !over()) {
-      tries++; const cut = [-.42, -.2, .9], rest = [.35, -.62, .5]; let power = 0, was = false, state = 'prowl', T = rnd(1.5, 2.4), mx = FAR, mz = 0, res = null, t = 0, vx = 0, feints = tries === 1 ? 1 + (rnd() * 2 | 0) : rnd() * 3 | 0, em = 0; V.rig.to(loose, .3); sweep(rest, .3); M.rig.to(EP.guard, .3); const go = galloper(mix(EP.wind, { n0: [.35, 0, 0], n1: [.1, 0, 0], head: [-.1, 0, 0], jaw: [.75, 0, 0] })), fake = galloper(EP.guard); const glow = fx.glow(V.fist(), 5, '#9fd8ff', 0, 0);
-      cam.job++; const view = dt => { const w = smooth(power); cam.p.lerp(v3(HOMEX - 14.5 + w, 3.3 - w * 1.1, 5.4), 1 - Math.exp(-dt * 4)); cam.l.lerp(v3(HOMEX + 14, 6.1, -.6), 1 - Math.exp(-dt * 4)); cam.fov = damp(cam.fov, 48 - w * 7, 3, dt); }; if (tries === 1) { cam.p.set(HOMEX - 17, 4.4, 5.6); cam.l.set(HOMEX + 14, 6.4, -1); cam.fov = 50; }
-      await k.until(() => res || over(), (_, __, dt) => {
-        t += dt; T -= dt; const gap = mx - HOMEX, c = hands(() => ({ held: !(state === 'charge' && gap < 11 + LAG * .5) && t > .4 })); if (c.held && !was) { was = true; V.rig.to(coil, .35, 'out'); sweep(cut, .35, [0, 1, 0]); A.sfx('servo', 1, .8); }
-        if (was) { power = Math.min(1, power + dt / .8); em += dt; if (em > .12) { em = 0; fx.sparks(sword.root.localToWorld(v3(0, rnd(2, 8), 0)), 2, '#bfe8ff', 5, .3, .6); } } glow.position.copy(sword.root.localToWorld(v3(0, 5, 0))); glow.scale.setScalar(9); glow.material.uniforms.uA.value = power * (.45 + Math.sin(t * 22) * .08);
-        // the beast: prowls, tries him with short rushes (head high, core dark), and then it means it (head down, core ablaze)
-        if (state === 'prowl') { mz = damp(mz, Math.sin(t * .9) * 2.4, 2, dt); mx = damp(mx, FAR, 1.5, dt); if (T < 0) { if (feints-- > 0) { state = 'feint'; T = .62; A.sfx('roar', .8, 1.2); } else { state = 'tell'; T = .5; M.rig.to(mix(EP.down, { ...['c0R', 'c1R', 'c2R'].reduce((o, n) => (o[n] = EP.wind[n], o), {}), jaw: [.8, 0, 0] }), .3, 'out'); A.sfx('charge', .9, 1.3); k.tween(.5, q => M.core(1.2 + q * 3)); } } }
-        else if (state === 'feint') { mx -= 17 * dt; fake(dt, 11); if (T < 0) { state = 'back'; T = .55; M.rig.to(EP.roar, .16, 'back'); A.sfx('step', 1.3, .6); e.addShake(.6); fx.dust(v3(mx - 4, .4, mz), 8, 3, '#c09a84', .9, 5); } }
-        else if (state === 'back') { if (T < 0) { mx += 13 * dt; fake(dt, -8); if (mx > FAR) { state = 'prowl'; T = rnd(.7, 1.9); M.rig.to(EP.guard, .25); } } }
-        else if (state === 'tell') { mz = damp(mz, 0, 6, dt); if (T < 0) { state = 'charge'; A.sfx('roar', 1.3, .8); } }
-        else if (state === 'charge') { vx = Math.min(33, vx + 70 * dt); mx -= vx * dt; go(dt, 15); X.sl.set(.2, 0, '#ffd0b0'); if (tries > 2 && gap < 22) k.scale = .5; if (gap < 6.5) res = 'late'; }
-        M.root.position.set(mx, 0, mz); if (was && !c.held) { was = false; if (power < .45) { power = 0; V.rig.to(loose, .2); sweep(rest, .2, [0, 0, 1]); } else res = state === 'charge' && gap < 15.5 ? 'cut' : 'early'; if (res === 'cut') won = gap < 12.5 && tries === 1 ? 2 : tries === 1 ? 1 : 0; } if (state === 'charge' && gap < 16) e.addShake(.08); view(dt);
-      });
-      glow.parent?.remove(glow); X.sl.set(0); k.scale = 1; if (over()) break; ui.hint();
-      if (res === 'cut') { V.rig.to(VP.swordSlash, .08, 'out'); sweep([1, .12, -.3], .1, [0, 1, 0]); A.sfx('slash', 1.5); A.sfx('jet', 1, 1.6); const x0 = V.root.position.x; fx.slash(v3(x0 + 7, 5.6, 0), 11, { a0: 2.9, a1: -.6, tilt: [-1.2, 0, 0], col: '#dff4ff', dur: .4 }); X.impact(.1); await k.tween(.1, q => { V.root.position.x = x0 + q * 7; }, 'out'); A.unloop('wind', .1); break; }
-      won = null; // it reads him: thrown back up the street, and it starts again
-      if (res === 'early') { V.rig.to(VP.swordSlash, .08, 'out'); sweep([1, -.1, -.3], .1, [0, 1, 0]); A.sfx('slash', 1.1); fx.slash(v3(HOMEX + 5, 5.6, 0), 8, { a0: 2.9, a1: -.6, tilt: [-1.2, 0, 0], dur: .3 }); await k.wait(.3); if (over()) break; const x0 = mx, g = galloper(EP.wind); await k.tween(Math.max(.18, (x0 - HOMEX - 9) / 60), (q, _, dt) => { M.root.position.x = lerp(x0, HOMEX + 9, q); g(dt, 15); }, 'in'); M.rig.set(EP.wind); }
-      M.rig.to(EP.slash, .07, 'in2'); await k.wait(.06); X.impact(.1); hurt(v3(HOMEX + 2, 6, .5), 1.4); V.rig.to(VP.hit, .08); if (tries === 1) line('goro', res === 'early' ? 'Too soon! Its head was still up!' : 'Too late! Cut as it reaches you!', 1.6); await k.tween(.45, q => { V.root.position.x = HOMEX - 6 * q; }, 'out'); const m0 = M.root.position.x, back = galloper(EP.guard); k.tween(.4, q => { V.root.position.x = HOMEX - 6 * (1 - q); }); await k.tween(1.0, (q, _, dt) => { M.root.position.x = lerp(m0, FAR, q); back(dt, -10); }); M.core(1.2);
-    }
-    A.unloop('wind'); if (!over()) await ending(.16); L.off(); return over() ? null : { v: won ?? 0, s: tries === 1 ? 'One stroke' : `The beast read him ${tries - 1} time${tries > 2 ? 's' : ''} first` };
+    stage(); beastAt(25); facing(-15); take([.35, -.62, .5]); e.post.fade = 0; const F = makeFinish(X, { V, M, S, sword, core, aim: point, seize: () => take(), hands, lag: LAG }); const r = await F.standoff({ say: w => line('goro', w === 'start' ? 'It only charges once, Riki. Let it come to you.' : w === 'early' ? 'Too soon! Its head was still up!' : 'Too late! Cut as it reaches you!', w === 'start' ? 2 : 1.6) }); if (!over()) await ending(.16);
+    return over() ? null : { v: { perfect: 2, good: 1, miss: 0 }[r.grade], s: r.tries === 1 ? 'One stroke' : `The beast read him ${r.tries - 1} time${r.tries > 2 ? 's' : ''} first` };
   }
 
   // --- B. LIMB BY LIMB: a sword fight. Each limb comes from its own side; cut to meet it. The last cut goes where you send it.
@@ -254,7 +231,7 @@ export default async function lab(X) {
   }
 
   // ---------------------------------------------------------------- the bench itself
-  const CATCH = window.LAB_SET === 'catch'; const TAKES = CATCH ? (await import('./catchlab.js')).default({ X, V, M, S, sword, stage, facing, beastAt, core, take, point, sweep, tip, hands, teach, line, stop, hurt, runner, galloper, stride, fire, planted, brandish, damp, over, LAG }) : [
+  const TAKES = [
     { id: 'freefall', set: 0, n: 'Freefall', d: 'It fell too high. Dive after it and take it out of the air.', c: '<b>ARROWS</b> steer, hold <b>SPACE</b> to burn: faster, but stiffer', f: freefall },
     { id: 'street', set: 0, n: 'Sword in the street', d: 'It stands in the road between you and the beast. Run for it.', c: '<b>LEFT / RIGHT</b> sidestep, <b>SPACE</b> jump', f: street },
     { id: 'nerve', set: 0, n: 'Nerve', d: 'Nagisa finds you only while your fist is up. You can’t guard with your fist up.', c: 'Hold <b>SPACE</b> fist up, let go to guard', f: nerve },
@@ -266,7 +243,7 @@ export default async function lab(X) {
   const box = document.createElement('div'); box.className = 'lab'; box.dataset.ui = ''; ui.root.append(box); let last = null, res = null, cue = 0;
   function menu() { return new Promise(go => {
     const card = q => `<button data-id="${q.id}"${cue === q.id ? ' class="last"' : ''}><strong>${q.n}</strong><span>${q.d}</span><em>${touch(q.c)}</em></button>`;
-    box.innerHTML = `${res ? `<p class="res"><strong>${last.n}</strong> ${res.s}<i>${['', '★', '★★'][res.v]}</i></p>` : `<p class="res">${CATCH ? 'Nagisa drops the Star Blade. Catch it in flight.' : 'Six takes on the end of the duel. Try them in any order.'}</p>`}<div class="cols">${(CATCH ? ['Catch the Star Blade'] : ['Get the Star Blade', 'The final blow']).map((h, i) => `<section><h2>${h}</h2>${TAKES.filter(q => q.set === i).map(card).join('')}</section>`).join('')}</div><p class="foot">${last ? `<button class="again" data-id="${last.id}">Play “${last.n}” again</button>` : ''}<span>${X.in.touch ? 'Tap SKIP to come back here' : 'ARROWS and SPACE choose, TAB comes back here, M mutes'}</span></p>`;
+    box.innerHTML = `${res ? `<p class="res"><strong>${last.n}</strong> ${res.s}<i>${['', '★', '★★'][res.v]}</i></p>` : `<p class="res">Six takes on the end of the duel. Try them in any order.</p>`}<div class="cols">${['Get the Star Blade', 'The final blow'].map((h, i) => `<section><h2>${h}</h2>${TAKES.filter(q => q.set === i).map(card).join('')}</section>`).join('')}</div><p class="foot">${last ? `<button class="again" data-id="${last.id}">Play “${last.n}” again</button>` : ''}<span>${X.in.touch ? 'Tap SKIP to come back here' : 'ARROWS and SPACE choose, TAB comes back here, M mutes'}</span></p>`;
     box.classList.add('on'); X.in.next.clear(); /* the game eats key presses, so the menu listens to its input: up/down in a column, left/right across */ const keys = k.every(() => { const f = document.activeElement, all = [...box.querySelectorAll('section')].map(q => [...q.querySelectorAll('button')]), ag = box.querySelector('.again'); let c = all.findIndex(q => q.includes(f)), r = c < 0 ? 3 : all[c].indexOf(f); const H = q => X.in.hit(q); if (H('ok') && box.contains(f)) return f.click(); if (!H('up') && !H('down') && !H('left') && !H('right')) return; if (H('left')) c = 0; if (H('right')) c = all.length - 1; r = clamp(r + (H('down') ? 1 : 0) - (H('up') ? 1 : 0), 0, ag ? 3 : 2); (r === 3 ? ag : all[Math.max(0, c)][r]).focus({ preventScroll: true }); A.sfx('cursor', .7); }); const pick = ev => { const b = ev.target.closest('button'); if (!b) return; keys(); box.onclick = null; box.classList.remove('on'); b.blur(); A.resume(); A.sfx('ok'); go(TAKES.find(q => q.id === b.dataset.id)); }; box.onclick = pick; (box.querySelector('.again') ?? box.querySelector('button')).focus({ preventScroll: true }); }); }
   let first = TAKES.find(q => q.id === qs.get('v')); window.SCENE = 'lab';
   while (true) {

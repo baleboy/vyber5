@@ -41,7 +41,7 @@ A gamepad works too (stick or d-pad, A).
   * *Hell-Core Blaster* (true form) — hold SPACE for each pulse and let go in between, or the barrier burns out.
 * **It learns** — use the same weapon twice running and it is harder to land (more acid, reversed arrows, a faster core). Mix them.
 * **Shout** — SPACE as the ring closes, for the team attack and the final blow.
-* **The finish is yours** (`js/finale.js`): fly under the tumbling Star Blade and close the hand on the hilt; dive at the core and keep off the red lines that show where the next blast will pass; then, with time standing still, turn the blade onto the glowing seam and cut. A missed catch or a bad cut comes round again, and the third time the machine helps, but the rank remembers. A clean dive leaves more time for the cut.
+* **The finish is yours** (`js/finish.js`, `js/skycatch.js`): one flight, up through the clouds and back. Nagisa lets the Star Blade go over your head; dive after it and keep the cross of his hand in the brackets on the hilt, and he gains on it. The longer it takes, the nearer the clouds and the lower the grade. Back in the street, hold SPACE for the stance and let go to strike as the beast reaches you. It feints first (head high, core dark); when it means it, the head goes down and the core blazes. A bad stroke throws him back and it starts again; the fourth time he strikes by himself, but the rank remembers.
 * **Chest armor** — Gildora starts with four plates, shown under its name. They deflect beams. A Spiral Knuckle that lands breaks one, or two while its guard is open. When they are gone the beast shows its true form. The red core behind the armor hates the Photon Blazer. Thunder numbs the beast, so its next blow does half the damage, and shorts out a charging Hell-Core.
 * **Weak-point hit** — gives you one more action in the same turn.
 * **Call Nagisa** — the Swallow strafes Gildora; it rears up and bares its weak point for your next attack. Does not use the turn.
@@ -69,7 +69,7 @@ URL extras: `?auto` lets the game play itself, `?scene=battle` (title, prologue,
 * `js/hud.js` — rings, lane arrows and gun sights: projections of light, used in every section.
 * `js/human_build.js` sculpts Riki; `node tools/bake_human.mjs` (run in `vyber5-ep14`) turns it into `assets/models/riki.bin.gz`; `js/human.js` skins and animates it.
 * `finalelab.html` — test bench with six variants of the finale (`js/finalelab.js`), not part of the episode.
-* `catchlab.html` — the catch of the Star Blade on its own (`js/skycatch.js`, the scene the episode plays), for practice and tuning.
+* `finale.html` — the finale on its own, from the power-up to the epilogue: the same scenes the episode plays.
 * `dayfight.html` — one-minute test fight in the style of a 1972 broadcast (`js/dayfight.js`, effects in `js/fx72.js`), not part of the episode. Its sounds (`assets/audio/tv72`) are synthesised by `tools/make_tv72.py`; nothing is sampled. `?at=claw|grip|duel|kill|heel|away` starts part-way.
 * Viewers: `robot.html`, `beast.html`, `team.html`, `human.html`, `docktest.html`.
 

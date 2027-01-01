@@ -16,7 +16,7 @@ const SEA = `uniform vec2 uGo; uniform vec3 uEye; uniform float uA; float H(vec2
 void main(){ vec2 p=vW.xz+uGo; p+=(vec2(texture(uNoise,p*.006).g,texture(uNoise,p*.006+.5).g)-.5)*26.; float n=H(p), m=H(p+vec2(5.,-13.)), g=texture(uNoise,p*.028).r-.5, f=length(vW-uEye); float l=(n-m)*3.4+(n-.5)*1.1+g*.14; vec3 c=mix(vec3(.37,.19,.34),vec3(.50,.25,.37),smoothstep(-.16,-.13,l)); c=mix(c,vec3(.68,.34,.37),smoothstep(.06,.09,l)); c=mix(c,vec3(.90,.55,.42),smoothstep(.25,.28,l)); c=mix(c,vec3(.93,.5,.33),smoothstep(140.,760.,f)*.92); o=vec4(c,uA*(1.-smoothstep(1100.,1400.,f))); }`;
 
 // seize(): hang the blade in his fist. aim(dir, face): which way it points from then on. hands: the test bench's slow pilots.
-export async function skyCatch(X, { V, S, sword, seize, aim, hands }) {
+export async function skyCatch(X, { V, S, sword, seize, aim, hands, veil, dive }) {
   const { k, cam, ui, fx, e } = X, over = () => X.skipping, me = hands ?? (bot => AUTO ? bot() : { ax: X.in.ax, ay: X.in.ay });
   const D = v3(), U = v3(), R = v3(1, 0, 0), C = v3(0, 6.5, 0), off = v3(), proj = p => { const q = p.clone().project(e.cam); return [(q.x + 1) / 2, (1 - q.y) / 2, q.z < 1]; };
   let t = 0, x = 0, y = -24, vx = 0, vy = 0, pitch = .75, dist = FAR, on = false, heat = 0, astray = 0, chase = 0, told = 0, near = 0, got = false, step = FAR - 6, gust = 2.2, gx = 0, gy = 0, whoo = 0, cx = 0, cy = 0, fov = 54, ga = 0, sunk = 0, called = false, close = 0;
@@ -65,11 +65,11 @@ export async function skyCatch(X, { V, S, sword, seize, aim, hands }) {
     } view(dt, t < 1.3 ? 12 : 6);
   });
   trail.visible = false; sight.off(); ui.hint(); X.ask = null; const end = () => { fl.kill(); sf?.kill(); clear(); A.unloop('wind', .3); S.root.visible = false; X.sl.set(0); V.jets(0); cam.roll = 0; k.scale = 1; };
-  if (over()) { end(); return { grade: 'good', done() { } }; }
+  if (over()) { end(); return { grade: 'good', done() { }, async plunge() { } }; }
   // the last metres belong to his hand
   const grade = astray < 1.1 ? 'perfect' : chase < LATE - 2.5 ? 'good' : 'miss', h1 = hilt.clone(), q1 = sword.root.quaternion.clone(), d1 = dist, s1 = sword.root.scale.x; k.scale = .4; A.sfx('whoosh', 1, .6);
   await k.tween(.2, (q, _, dt) => { stream(dt); body(); const h = V.fist(); sword.root.position.lerpVectors(h1, h, smooth(q)); sword.root.scale.setScalar(lerp(s1, 1.05, q)); dist = d1 * (1 - q); view(dt); }, 'in');
-  k.scale = 1; if (over()) { end(); return { grade, done() { } }; } seize(); aim([D.x, D.y, D.z], [0, 1, 0]); const hd = V.fist(); X.impact(.13); A.sfx('dock', 1.3, 1.2); A.sfx('sword', 1.2); X.flash('#fff0d0', .5, .2); e.addShake(1); fx.ring(hd, 6, '#fff0b0', .5, { flat: false }); fx.sparks(hd, 26, '#ffe8b0', 22, .5, 1.6); ui.showGrade(grade, { perfect: 'PERFECT CATCH!!', good: 'GOT IT!', miss: 'JUST IN TIME!' }[grade]); await k.wait(.22);
+  k.scale = 1; if (over()) { end(); return { grade, done() { }, async plunge() { } }; } seize(); aim([D.x, D.y, D.z], [0, 1, 0]); const hd = V.fist(); X.impact(.13); A.sfx('dock', 1.3, 1.2); A.sfx('sword', 1.2); X.flash('#fff0d0', .5, .2); e.addShake(1); fx.ring(hd, 6, '#fff0b0', .5, { flat: false }); fx.sparks(hd, 26, '#ffe8b0', 22, .5, 1.6); ui.showGrade(grade, { perfect: 'PERFECT CATCH!!', good: 'GOT IT!', miss: 'JUST IN TIME!' }[grade]); await k.wait(.22);
   // out of the dive, skimming the clouds, and round to face us with the sun behind him and the blade up
   const p0 = pitch, x0 = x, y0 = y, f0 = floor, V0 = V.root.position.clone(), bk = vx * .05, cp = cam.p.clone(), cl = cam.l.clone(), cf = cam.fov, u = v3(), sg = x > 0 ? -1 : 1; let sp = 0, flip = 0, acc = 0; vx = vy = 0; A.sfx('jet', 1.2, 1.4); V.rig.to(mix(VP.fly, { air: 1, hips: [.5, 0, 0], shR: [-2.9, 0, -.3], neck: [-.5, 0, 0] }), .5, 'io');
   await k.tween(1.5, (q, _, dt) => {
@@ -79,5 +79,10 @@ export async function skyCatch(X, { V, S, sword, seize, aim, hands }) {
     acc += dt; if (q < .7 && acc > .05) { acc = 0; fx.dust(v3(rnd(-7, 7), Math.max(floor + 4, -12), rnd(-8, 6)), 1, 5, '#ffdcae', .9, 5); } const v = smooth(q * .9 + .05); cam.p.lerpVectors(cp, v3(2.8, 1.6, 19), smooth(q)); cam.l.lerpVectors(cl, v3(0, 10.6, 0), smooth(q)); cam.fov = lerp(cf, 54, v); cam.roll *= .9; X.sl.set(.3 * (1 - q), 0, '#fff0d8'); fl.set(1.3 * (1 - q * .8));
   }, 'lin');
   fl.kill(); sf?.kill(); A.unloop('wind', .6); S.root.visible = false; X.sl.set(0); V.jets(0); cam.roll = 0; V.root.position.set(0, 0, 0); V.root.rotation.set(0, .35, 0); aim([.16, 1, -.1], [0, 0, 1]); const drift = k.every((_, __, dt) => stream(dt, FLOW * .18));
-  return { grade, secs: chase, done: () => { drift(); clear(); } };
+  // and back the way he came: head down into the floor of cloud, until it closes over the camera
+  const plunge = async () => {
+    drift(); if (over()) return; V.rig.set(dive ?? REACH); V.air = true; V.jets(1.3); const f = burners(X, V, V.b.chest, V.jetPts, { len: 5, w: .8, r: [.3, 0, 0] }); pitch = -.35; x = y = cx = cy = vx = vy = near = 0; t = 9; dist = FAR; fov = 62; cam.fov = 56; cam.job++; A.sfx('jet', 1.2, 1.2); A.sfx('whoosh', 1, .7); puffs.forEach(p => p.seed(true)); let s = 0;
+    await k.until(() => s >= 1.25 || over(), (_, __, dt) => { s += dt; const q = clamp(s / 1.25); pitch = lerp(-.35, -.78, smooth(q * 1.4)); axes(); floor = lerp(-66, -7, q * q); body(Math.sin(q * PI) * -.25); aim([-D.x, -D.y * .8 + .3, -D.z], [1, 0, 0]); stream(dt, FLOW * 1.25); view(dt, s < .05 ? 99 : 8); X.sl.set(.25, 0, '#fff0d8'); veil?.set(smooth((q - .7) / .27), -1); }); f.kill(); veil?.set(1, -1);
+  };
+  return { grade, secs: chase, plunge, done: () => { drift(); clear(); } };
 }

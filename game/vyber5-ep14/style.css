@@ -141,3 +141,9 @@ html,body{touch-action:none;-webkit-user-select:none;user-select:none;overscroll
 .ehud .st{font-size:calc(var(--u)*3)}.ehud .st b,.ehud .st i{font-size:1.25em}
 
 .stamp.trick{left:24%;top:66%;font-size:calc(var(--u)*6.4);-webkit-text-stroke-width:calc(var(--u)*1.7);color:#c9fff0}
+/* the name of a switch, hung on the switch itself: tapping either of them works it */
+.swt{position:absolute;transform:translate(-50%,calc(var(--u)*-15));padding:calc(var(--u)*3) calc(var(--u)*6) calc(var(--u)*18);margin-top:calc(var(--u)*-3);pointer-events:none;cursor:pointer;opacity:0;visibility:hidden}
+.swt i{display:block;font-style:normal;white-space:nowrap;font:800 calc(var(--u)*3.3)/1 Barlow;color:#fff;background:var(--ink);padding:calc(var(--u)*.9) calc(var(--u)*2.4) calc(var(--u)*.9) calc(var(--u)*.9);clip-path:polygon(2.5% 0,100% 8%,97.5% 100%,0 92%)}
+.swt b{display:inline-block;background:var(--yel);color:#1a0c10;padding:calc(var(--u)*.5) calc(var(--u)*1.3);margin-right:calc(var(--u)*1.2);transform:skewX(-8deg)}
+.swt.on{opacity:1;visibility:visible;pointer-events:auto;animation:swt .14s ease-out}
+@keyframes swt{from{transform:translate(-50%,calc(var(--u)*-15)) scale(1.5);opacity:0}}

@@ -9,6 +9,7 @@ import { makeVyber, makeHawk, makeBeast, makeSwallow, makeDrill, makeRiki, glass
 import { loadHuman } from './human.js';
 import * as L from './launch.js';
 import { scramble } from './scramble.js';
+import { ignition } from './ignite.js';
 import { battle, epilogue } from './battle.js';
 
 const qs = new URLSearchParams(location.search), $ = s => document.querySelector(s);
@@ -46,6 +47,11 @@ const MOODS = {
   dusk: { l: [-.7, .42, .55], pl: '#ffcf98', ps: '#70507e', fog: '#e8a060', n: 60, f: 480, lt: '#fff0d8', st: '#dca8c0', sh: 1 },
   silo: { l: [-.1, .92, -.3], pl: '#f0f4ff', ps: '#7078b0', fog: '#3a4690', n: 70, f: 430, lt: '#ffffff', st: '#dcdfff', sh: 0 },
   base: { l: [.2, .9, -.35], pl: '#e8ecff', ps: '#6a70a8', fog: '#1c1e52', n: 26, f: 120, lt: '#ffffff', st: '#d8dcff', sh: 0 },
+  // the way out: shaft, lake bed, cave, and the bright mist behind the waterfall
+  shaft: { l: [.25, .8, -.5], pl: '#ffe9cc', ps: '#6a6ea8', fog: '#15163e', n: 70, f: 520, lt: '#fff4e4', st: '#d4d8ff', sh: 0 },
+  deep: { l: [.15, .95, -.2], pl: '#dff6ff', ps: '#5a86b8', fog: '#1f6f9e', n: 60, f: 520, lt: '#eafaff', st: '#b4d4f4', sh: 0 },
+  cave: { l: [.3, .7, -.5], pl: '#ece0ff', ps: '#7a72b4', fog: '#93b8ec', n: 40, f: 430, lt: '#fff2ea', st: '#d0c8f4', sh: 0 },
+  mist: { l: [.1, .5, .85], pl: '#f4fdff', ps: '#8a98cc', fog: '#dff6ff', n: 20, f: 300, lt: '#ffffff', st: '#dce8ff', sh: 0 },
   hangar: { l: [.32, .85, .32], pl: '#f0f2ff', ps: '#7880b4', fog: '#5a6aa0', n: 34, f: 170, lt: '#ffffff', st: '#e4e6ff', sh: 1 },
 };
 X.mood = n => { const m = MOODS[n]; G.uLight.value.set(...m.l).normalize(); G.uPaintLit.value.set(m.pl); G.uPaintShade.value.set(m.ps); G.uFogCol.value.set(m.fog); G.uFogNear.value = m.n; G.uFogFar.value = m.f; G.uLitTint.value.set(m.lt); G.uShadeTint.value.set(m.st); G.uShadowOn.value = m.sh; };
@@ -99,7 +105,7 @@ window.STEP = step;
   const T = ['day', 'red', 'end']; let n = 0; await Promise.all([loadHuman(), loadImages(imgs, p => { pr[0] = p; up(); }), A.load(p => { pr[1] = p; up(); }), ...T.map(async t => { try { tex[t] = await W.loadTex(`vyber5-ep14/assets/img/sky_${t}.webp`); } catch { console.warn('tex', t); } pr[2] = ++n / T.length; up(); })]); tex.end ??= tex.red;
   ld.remove(); e.post.fade = 1; last = performance.now(); requestAnimationFrame(frame); window.READY = 1; window.go = () => { };
   const ONLY = window.FINALE && !qs.get('scene'), from = ONLY ? 'battle' : qs.get('scene'), order = ['title', 'prologue', 'card', 'base', 'chute', 'ignition', 'flight', 'docking', 'battle', 'epilogue', 'results'];
-  const run = { title, prologue: () => L.prologue(X), card: episodeCard, base: () => L.base(X), chute: () => scramble(X), ignition: () => L.ignition(X), flight: () => L.flight(X), docking: () => L.docking(X), battle: () => battle(X), epilogue: () => epilogue(X), results };
+  const run = { title, prologue: () => L.prologue(X), card: episodeCard, base: () => L.base(X), chute: () => scramble(X), ignition: () => ignition(X), flight: () => L.flight(X), docking: () => L.docking(X), battle: () => battle(X), epilogue: () => epilogue(X), results };
   if (from) { X.sync = +(qs.get('sync') || .6); X.at = ONLY ? 'finisher' : qs.get('at'); X.city ??= W.buildCity(); if (['chute', 'ignition', 'flight', 'docking'].includes(from)) A.music('launch'); }
   while (ONLY) { // finale.html
     const d = document.createElement('div'); d.className = 'title'; d.innerHTML = `<div class="ps">${input.touch ? 'TAP TO START' : 'PRESS SPACE'}</div><div class="ct">The end of episode 14, from the moment Vyber 5 gets up again<br>${input.touch ? 'Drag on the left to steer · hold and let go on the right to strike · tap SKIP for the next scene' : 'ARROWS steer · hold and let go of SPACE to strike · TAB next scene · M mute'}</div>`; ui.root.append(d); e.post.fade = 1; input.hits.clear(); await k.until(() => input.hit('ok') || AUTO); d.remove();

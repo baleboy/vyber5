@@ -1,14 +1,13 @@
 // Act 1: the attack, the scramble, and the launch — chute, ignition, flight, "Vyber ON!"
-import { THREE, G, v3, clamp, lerp, smooth, ease, fxMaterial, mulberry } from './engine.js';
+import { THREE, G, v3, clamp, lerp, smooth, ease, fxMaterial } from './engine.js';
 import * as W from './world.js';
-import { PAL } from './vyber.js';
 import { buildSaucer } from './enemy.js';
-import { makeVyber, makeHawk, makeBeast, makeSwallow, makeRiki, burners, VP, EP, HPOSE, mix } from './cast.js';
+import { makeVyber, makeHawk, makeBeast, makeSwallow, burners, VP, EP, HPOSE, mix } from './cast.js';
 import { freezeHuman, HAND } from './human.js';
 import { dockFilm } from './dock.js';
 import { diveIn } from './dive.js';
 import { holoRing, unholo, cross, corners, HUD } from './hud.js';
-import { Kit, torus, plate, ball, box, paint, cyl } from './geo.js';
+import { paint } from './geo.js';
 import { A } from './audio.js';
 import { AUTO, rnd } from './core.js';
 const PI = Math.PI;
@@ -49,8 +48,8 @@ export async function base(X) {
 // ======================= SHARED BY THE SCRAMBLE AND THE IGNITION =======================
 // where the Hawk stands, how big it is, and how big Riki has to be to fit its seat
 export const SEAT = { JS: 3.4, y: 1.8, z: .745, PS: .098 * .6 * 3.4, reset(H) { H.b.clampL.position.set(3.6, H.b.clampL.position.y, -1.75); H.b.clampR.position.set(-3.6, H.b.clampR.position.y, -1.75); H.b.doorL.position.x = H.b.doorR.position.x = 0; H.b.cradle.position.z = 0; } };
-// the catapult: where the track ends, and where the waterfall hangs
-export const TRACK = { end: 98, fall: 168 };
+// the catapult: where the track ends
+export const TRACK = { end: 98 };
 // the ground crew: mechanics in orange, waving him off
 export function crowd(X) {
   const H = X.hangar; if (H.crew) return;
@@ -58,91 +57,26 @@ export function crowd(X) {
   X.crewFz = fz; H.crew = [[5.6, 0, 10.5, -2.5, 1], [-5.9, 0, 8.6, 2.6, 1], [6.6, 0, -4.6, -1.9, 0], [-6.9, 0, -3.2, 1.8, 0], [10.4, 5.3, 4, -1.8, 1], [-10.4, 5.3, 9, 1.9, 1], [10.4, 5.3, 17, -2.1, 1], [-10.4, 5.3, 1.6, 1.5, 0], [-6.4, 0, 21, 2.4, 1]].map(([x, y, z, ry, w], i) => { const f = fz.make(); f.root.scale.setScalar(.2); f.root.position.set(x, y, z); f.root.rotation.y = ry; f.root.updateMatrixWorld(true); H.g.add(f.root); return { ...f, w, i }; });
 }
 
-// ======================= IGNITION =======================
-// One take again: the canopy comes down, then the camera glides round the jet from switch to switch and is dragged out of the door behind it.
-export async function ignition(X) {
-  const { k, cam, ui, fx, e } = X, on = X.seated; X.seated = false; X.mood('hangar'); const H = X.hangar ??= W.buildHangar(), S = X.siloSet ??= W.buildSilo(); X.use(H.g, S.g); const j = X.jet ??= makeHawk(X), JS = SEAT.JS; e.shadowSize = 14; e.shadowFocus.set(0, 3, 0); j.fly(); j.burn(0); j.root.scale.setScalar(JS); j.root.position.set(0, SEAT.y, 0); j.root.rotation.set(0, 0, 0); H.g.add(j.root); j.lid = true; j.open = 1; j.pilot.root.visible = true; SEAT.reset(H); crowd(X);
-  // outside the blast door: a wet stone ledge and the back of the great waterfall
-  // The catapult track runs on over the ledge to its very end, where two hydraulic buffers wait. After that there is only air.
-  const day = X.ledge ??= (() => {
-    const g = new THREE.Group(), q = new Kit(), st = paint('#7f8fb4', '#46557e', .5), r = mulberry(5), E = TRACK.end, len = E - 44.5, mid = 44.5 + len / 2, far = TRACK.fall;
-    q.add('root', box(34, 1.2, len, .1), st, { p: [0, -.62, mid] }); q.add('root', box(34, 26, 3, .2), st, { p: [0, -14, E - 1.6] });
-    for (const x of [-1, 1]) {
-      q.add('root', box(.5, .25, len + .6, .05), PAL.silver, { p: [x * 1.3, .1, mid - .3] }); q.add('root', box(.7, .12, len + .6, .03), PAL.yellow, { p: [x * 3, .05, mid - .3] });
-      for (let z = 48; z < E - 2; z += 6) q.add('root', box(.5, .22, 1.6, .06), PAL.glow, { p: [x * 4.4, .08, z] });
-      for (let i = 0; i < 14; i++) q.add('root', new THREE.DodecahedronGeometry(6 + r() * 3.4, 0), st, { p: [x * (18.5 + r() * 3.5), -8 + r() * 18, 50 + i * 8.2], r: [r() * 3, r() * 3, 0], s: [1, 1.7, 1] });
-      q.add('root', box(8, 70, far - 44, .1), st, { p: [x * 28, 0, (far + 44) / 2] });
-      for (let i = 0; i < 6; i++) q.add('root', box(2.6, .3, .9, .04), i % 2 ? PAL.dark : PAL.yellow, { p: [x * (4.6 + i * 2.5), .1, E - .5] });
-      // buffers: a fat red cylinder, and the ram that takes the blow
-      q.add('root', cyl(.62, .62, 2.6, 22), PAL.red, { p: [x * .95, .62, E - 3.0], r: [PI / 2, 0, 0] }); q.add('root', cyl(.7, .7, .4, 22), PAL.dark, { p: [x * .95, .62, E - 3.1], r: [PI / 2, 0, 0] }); q.add('root', box(1.5, 1.3, .7, .1), PAL.navy, { p: [x * .95, .5, E - .5] });
-      q.add('root', cyl(.12, .12, 2.6, 10), PAL.yellow, { p: [x * 5.6, 0, E - 3] }); q.add('root', ball(.42), PAL.fire, { p: [x * 5.6, 2.8, E - 3] });
-    }
-    q.bone('ram', 'root', 0, 0, 0); for (const x of [-1, 1]) q.add('ram', cyl(.3, .3, 2.2, 16), PAL.silver, { p: [x * .95, .62, E - 5.0], r: [PI / 2, 0, 0] }); q.add('ram', box(3.3, .95, .5, .12), PAL.yellow, { p: [0, .62, E - 5.1] }); for (const x of [-1.1, 0, 1.1]) q.add('ram', box(.5, .97, .52, .04), PAL.dark, { p: [x, .62, E - 5.1] });
-    for (let z = 46; z < E - 6; z += 4) q.add('root', box(3.4, .16, .7, .03), PAL.dark, { p: [0, .04, z] });
-    q.add('root', box(64, 8, far - 44, .1), st, { p: [0, 27, (far + 44) / 2] }); q.bake(); q.emis(0, 0, 1, 1.4); g.add(q.root);
-    const w = W.waterfall(96, 110); w.rotation.y = PI; w.position.set(0, 6, far); g.add(w); const sky = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), W.waterMat('#d8f1ff', '#f4fcff', .01)); sky.rotation.y = PI; sky.position.set(0, 6, far + 9); g.add(sky); const sea = new THREE.Mesh(new THREE.PlaneGeometry(80, 120), W.waterMat('#2f79ae', '#d6f2fb', .06)); sea.rotation.x = -PI / 2; sea.position.set(0, -27, far - 40); g.add(sea);
-    return Object.assign(g, { ram: q.bones.ram, w });
-  })(); day.w.material.uniforms.uOpen.value = -1; day.ram.position.z = 0; day.visible = false; X.root.add(day); const fl = burners(X, j, j.b.nac, [[.175, .035, -.43], [-.175, .035, -.43]], { len: 1.0, w: .085 }); fl.set(.01);
-  X.crewOff?.(); X.crewOff = null; let crT = 0; const crew = k.every((_, t, dt) => { crT += dt; for (const c of H.crew) c.show(c.w ? (Math.floor(crT * 5 + c.i * .37) & 1) : 2); });
-  // camera moves go round the jet, not through it
-  const swing = (p, l, d, fov = cam.fov, m = 'io') => { const id = ++cam.job; cam.follow = null; const a0 = Math.atan2(cam.p.x, cam.p.z), r0 = Math.hypot(cam.p.x, cam.p.z), y0 = cam.p.y, l0 = cam.l.clone(), f0 = cam.fov, a1 = Math.atan2(p[0], p[2]), r1 = Math.hypot(p[0], p[2]); let da = a1 - a0; da -= Math.round(da / (2 * PI)) * 2 * PI; return k.tween(d, q => { if (id !== cam.job) return; const a = a0 + da * q, r = lerp(r0, r1, q) + Math.sin(q * PI) * Math.min(1.6, Math.abs(da) * .7); cam.p.set(Math.sin(a) * r, lerp(y0, p[1], q), Math.cos(a) * r); cam.l.set(lerp(l0.x, l[0], q), lerp(l0.y, l[1], q), lerp(l0.z, l[2], q)); cam.fov = lerp(f0, fov, q); }, m); };
-  if (!on) { X.fade(0, .15); cam.cut([-3.35, 3.2, 3.3], [0, 2.2, .75], 38); } else e.post.fade = 0;
-  // the canopy closes over him
-  ui.launchHud('点火シークエンス', 'Stage 2 · Ignition'); ui.setSync(X.sync); await k.wait(on ? .1 : .4); A.sfx('servo', .8, 1.2); swing([-2.5, 2.95, 3.3], [0, 2.3, .8], 1.15, 32); await k.tween(.75, q => { j.open = 1 - q; }, 'io'); j.open = 0; A.sfx('dock', .5, 1.5); A.sfx('clunk', .6, 1.6); e.addShake(.12); fx.glint(v3(-.3, 2.7, 1.4), 2.4, '#fff', .45);
-  const line = ui.say('pilot', 'Hawk Vyber — engines, ignition!', 'h4', { jp: 'ホークバイバー、エンジン点火！', min: 1 }); await k.wait(.55); swing([-8.2, 3.3, 5.0], [.3, 2.5, .4], 1.5, 40); await line;
-  // four switches, then the throttle: the camera is already on its way to the part each switch works
-  const seq = [['left', '◀', 'CLAMPS'], ['right', '▶', 'TURBINES'], ['up', '▲', 'BLAST DOORS'], ['down', '▼', 'BOOSTERS']]; let ok = 0; const buf = []; // a switch pressed during the previous cut still counts
-  const keys = document.createElement('div'); keys.style.cssText = 'position:absolute;left:50%;bottom:calc(var(--u)*8);transform:translateX(-50%);display:flex;gap:calc(var(--u)*2.4)'; keys.innerHTML = seq.map(s => `<div data-ui data-k="${s[0]}" style="pointer-events:auto;text-align:center;font:800 calc(var(--u)*2.3)/1 Barlow;-webkit-text-stroke:calc(var(--u)*.6) #120a16;paint-order:stroke fill"><div class="ky" style="width:calc(var(--u)*11);height:calc(var(--u)*11);margin:0 auto calc(var(--u)*1.2);display:grid;place-items:center;font-size:calc(var(--u)*6);background:#120a16;outline:calc(var(--u)*.5) solid #fff6e2;transform:skewX(-8deg);-webkit-text-stroke:0">${s[1]}</div>${s[2]}</div>`).join(''); ui.root.append(keys); const K = [...keys.querySelectorAll('.ky')]; keys.querySelectorAll('[data-k]').forEach(q => q.onpointerdown = e => { e.stopPropagation(); X.in.press(q.dataset.k); });
-  const view = [() => swing([-7.4, 3.0, 2.4], [-2.2, 1.6, -1.2], .7, 42), () => swing([-3.0, 2.9, -6.6], [0, 1.9, -1.0], .7, 40), () => swing([0, 3.5, -9.4], [0, 3.6, 26], .7, 48), () => swing([0, 1.6, -11], [0, 2.1, 6], .6, 48)];
-  const act = [
-    async () => { A.sfx('clunk'); k.tween(.35, q => { H.b.clampL.position.x = 3.6 + q * 2.4; H.b.clampR.position.x = -3.6 - q * 2.4; }, 'back'); fx.dust(v3(3, 1, 0), 4, .9, '#dfe6f4', .7, 1); fx.dust(v3(-3, 1, 0), 4, .9, '#dfe6f4', .7, 1); },
-    async () => { A.sfx('ignite', .8); j.burn(1.2); k.tween(.5, q => fl.set(.5 * q)); A.loop('jet', .35, .8); e.addShake(.25); },
-    async () => { day.visible = true; A.sfx('dock', .9); A.sfx('servo'); k.tween(.8, q => { H.b.doorL.position.x = q * 13; H.b.doorR.position.x = -q * 13; }, 'io'); X.flash('#eaf6ff', .55, .8); G.uFlashCol.value.set('#fff'); },
-    async () => { A.sfx('ignite', 1, 1.25); k.tween(.4, q => fl.set(.5 + .5 * q)); e.addShake(.6); A.loop('jet', .6, 1); for (const x of [-1, 1]) fx.dust(v3(x * 6, .4, -1), 4, 1.5, '#e8dcc8', .9, 2.5); },
-  ];
-  for (let i = 0; i < 4; i++) {
-    if (!X.skipping) view[i]();
-    K.forEach((q, n) => { q.style.background = n < i ? '#ffc917' : n === i ? '#e2231a' : '#120a16'; q.style.color = n < i ? '#120a16' : '#fff'; q.style.transform = `skewX(-8deg) scale(${n === i ? 1.16 : 1})`; }); const t0 = k.t; let miss = 0; await k.until(() => { while (buf.length) if (buf.shift() === seq[i][0]) { ok++; return true; } if (AUTO && k.t - t0 > .4) return true; if (X.skipping) return true; for (const b of ['left', 'right', 'up', 'down']) if (X.in.hit(b)) { if (b === seq[i][0]) { if (k.t - t0 < 1.4 && !miss) ok++; return true; } miss = 1; A.sfx('bad', .5); } return k.t - t0 > 6; }); if (AUTO) ok = i + 1; A.sfx('ok', .8); act[i](); { const t1 = k.t, d = i === 3 ? .55 : .62; await k.until(() => { if (i < 3) for (const b of ['left', 'right', 'up', 'down']) if (X.in.hit(b)) buf.push(b); return k.t - t1 > d; }); }
-  }
-  keys.remove(); X.sync += ok * .03; ui.setSync(X.sync); const tv = k.t - .4; if (!X.skipping) swing([0, 1.5, -11], [0, 2.3, 6], .4, 48);
-  // throttle: hold & release in the zone
-  let thrust = 'good';
-  if (!X.skipping) {
-    ui.hint('HOLD <b>SPACE</b> — RELEASE IN THE RED!'); let v = 0, held = false, done = false, over = 0; const L = ui.layer((g, t, W2, H2, u) => { const x = W2 * .5 - u * 34, y = H2 * .74, w = u * 68, h = u * 5.5; g.save(); g.transform(1, 0, -.3, 1, y * .3, 0); g.fillStyle = '#fff6e2'; g.fillRect(x - u, y - u, w + u * 2, h + u * 2); g.fillStyle = '#120a16'; g.fillRect(x, y, w, h); g.fillStyle = '#5a1420'; g.fillRect(x + w * .78, y, w * .16, h); g.fillStyle = v > .78 && v < .94 ? '#fff' : '#ffc917'; g.fillRect(x, y + h * .2, w * v, h * .6); g.fillStyle = '#ff3a2a'; g.fillRect(x + w * .78, y, u * .5, h); g.fillRect(x + w * .94, y, u * .5, h); g.restore(); });
-    const t0 = k.t; await k.until(() => done, (_, t, dt) => { const h = AUTO ? v < .86 : X.in.held('ok'); if (h) { held = true; v = Math.min(1, v + dt * (.42 + v * .55)); over = v >= 1 ? over + dt : 0; if (over > .6) done = true; } else if (held) done = true; else if (k.t - t0 > 6) done = true; fl.set(1 + v * .8); if (A.loops.jet) A.loops.jet.s.playbackRate.value = 1 + v * .9; e.shake = Math.max(e.shake, v * .4); if (k.t - tv > .75) { cam.p.z = lerp(cam.p.z, -11 - v * 1.6, 1 - Math.exp(-dt * 5)); cam.fov = lerp(cam.fov, 48 + v * 8, 1 - Math.exp(-dt * 5)); }; }); L.off(); ui.hint(); const g = v > .78 && v < .94 ? 'perfect' : v > .6 ? 'good' : 'miss'; ui.showGrade(g, { perfect: 'PERFECT THRUST!!', good: 'LIFT-OFF!', miss: 'WEAK START...' }[g]); X.sync += { perfect: .08, good: .04, miss: 0 }[g]; ui.setSync(X.sync); thrust = g;
-  }
-  // LAUNCH, as on a carrier: the shuttle drags the jet down the whole track and stops dead against the buffers; the jet does not.
-  A.sfx('launch', 1.2); A.say('h5'); A.loop('wind', .2, .8); e.addShake(1); for (const x of [-1, 1]) for (let i = 0; i < 3; i++) fx.dust(v3(x * (1.6 + i), .4, -3 - i * 2), 3, 1.8, '#f2ece0', 1, 3); cam.job++; cam.follow = null;
-  {
-    const cp = cam.p.clone(), cf = cam.fov, Z1 = TRACK.end - 7.75, T1 = 1.75, V1 = Z1 * 2.1 / T1, dip = { perfect: .7, good: 1.5, miss: 3.0 }[thrust]; let t = 0, z = 0, zj = 0, hit = 0, vj = V1, st = 0, off = 0, thru = 0;
-    await k.until(() => zj > TRACK.fall + 6 || X.skipping, (_, __, dt) => {
-      t += dt; const q = clamp(t / T1);
-      if (!hit) { // on the shuttle
-        z = zj = Z1 * q ** 2.1; st -= dt; if (st < 0) { st = .045; fx.dust(v3(rnd(-.4, .4), .25, z - 2.6), 1, .8 + q, '#f4f8ff', .7, 1.6); if (q > .45) for (const x of [-1, 1]) fx.sparks(v3(x * 1.3, .3, z - 1.6), 3, '#ffd070', 12, .3, .7); }
-        j.root.position.set(0, SEAT.y + Math.sin(t * 60) * .02 * q, z); j.root.rotation.set(0, 0, Math.sin(t * 47) * .012 * q); e.shake = Math.max(e.shake, .12 + q * .3); if (A.loops.wind) A.loops.wind.g.gain.value = .1 + q * .6;
-        if (q >= 1) { hit = .0001; A.sfx('clang', 1.5, .7); A.sfx('boom_s', 1.1, .8); A.sfx('dock', 1); A.sfx('launch', .9, 1.35); e.addShake(2.2); X.flash('#fff4d8', .35, .16); for (const x of [-1, 1]) { fx.sparks(v3(x * 1.2, .7, Z1 + 2.6), 34, '#ffe08a', 30, .7, 1.6); fx.dust(v3(x * 1.6, .7, Z1 + 2.4), 5, 1.7, '#f4f8ff', .9, 6); fx.dust(v3(x * 2.6, .5, Z1 - .5), 3, 1.3, '#f4f8ff', .8, 5); } fx.ring(v3(0, 1.2, Z1 + 2.6), 5, '#fff0c0', .3, { flat: false }); }
-      } else { // the shuttle has stopped; he is flying
-        hit += dt; vj += dt * (hit < .22 ? -30 : 95); zj += vj * dt * .62; off = zj - Z1; const s = smooth(off / 34); const y = SEAT.y - Math.sin(clamp(off / 58) * PI) * dip + smooth((off - 40) / 60) * 5; j.root.position.set(0, y, zj); j.root.rotation.set(Math.sin(clamp(off / 26) * PI) * .07 * dip - smooth((off - 22) / 34) * .2, 0, Math.sin(clamp(hit / .7) * PI) * -.1); fl.set(1.5 + smooth(hit / .25) * .7); X.sl.set(.6 * Math.exp(-hit * 7), 0, '#fff');
-        if (!thru && zj > TRACK.fall - 5) { thru = 1; A.sfx('splash', 1.1, .9); fx.dust(v3(0, y, TRACK.fall - 2), 12, 4, '#eafaff', .9, 8); } if (thru) day.w.material.uniforms.uOpen.value = Math.min(.16, day.w.material.uniforms.uOpen.value < 0 ? .02 : day.w.material.uniforms.uOpen.value + dt * .5);
-      }
-      // the shuttle rams the buffers, rebounds and settles
-      const push = hit ? Math.exp(-hit * 7) * Math.sin(Math.min(hit * 26, PI) + Math.max(0, hit * 26 - PI) * .8) : 0; H.b.cradle.position.z = (hit ? Z1 : z) + (hit ? push * 1.15 : 0); day.ram.position.z = hit ? Math.max(0, push * 1.15) + (1 - Math.exp(-hit * 40)) * .25 : 0;
-      // the camera rides the shuttle: it hangs back under the thrust and is thrown forward when everything stops
-      const lag = smooth(q * 1.15) * 1.5, lurch = hit ? (Math.exp(-hit * 4.2) * Math.sin(hit * 11) * 3.4 + smooth(hit / .5) * 1.0) : 0, w = smooth(t / .9); cam.p.set(lerp(cp.x, 3.5, w), lerp(cp.y, 4.7, w) - (hit ? Math.exp(-hit * 6) * Math.sin(hit * 14) * .5 : 0), (hit ? Z1 : z) + lerp(cp.z, -9.6, w) - lag * (hit ? Math.exp(-hit * 8) : 1) + lurch);
-      const f = hit ? smooth(hit / .35) : 0; cam.l.set(lerp(0, 0, f), lerp(lerp(2.3, 1.6, w), j.root.position.y + .3, f), Math.max(6, (hit ? Z1 : z) + lerp(6, 13, w)) * (1 - f) + zj * f); cam.fov = lerp(cf, 66, smooth(q)) - (hit ? (1 - Math.exp(-hit * 5)) * 12 : 0); cam.roll = hit ? Math.exp(-hit * 6) * Math.sin(hit * 17) * .05 : 0; if (!hit) X.sl.set(smooth((q - .12) / .5) * .6, 0, '#fff');
-    });
-    A.unloop('wind', .3); day.ram.position.z = 0;
-  }
-  X.flash('#ffffff', 1, .4); if (!X.skipping) A.sfx('splash', .8, .8); cam.roll = 0; fl.kill(); crew(); X.sl.set(0); H.g.remove(j.root); j.lid = true; j.open = 0; j.pilot.root.visible = true; X.skipHit();
-}
-
 // ======================= INTERCEPTION FLIGHT =======================
 export async function flight(X) {
   const { k, cam, ui, fx, e } = X; X.mood('valley'); const V = X.valley ??= W.buildValley(); const dome = X.dome('day', { vTop: .5, y: -30 }); X.use(V.g, dome); const j = X.jet ??= makeHawk(X); X.root.add(j.root); j.root.scale.setScalar(1.7); j.fly(); let z = 30, px = 0, py = 14, vx = 0, vy = 0, t = 0, cd = 0, hurt = 0, inv = 0, got = 0, kills = 0; const mid = z => { const w = z / W.VPER * PI * 2; return (Math.sin(w * 2) * 14 + Math.sin(w * 3 + 1) * 8) * .8; }; const fl = burners(X, j, j.b.nac, [[.175, .035, -.43], [-.175, .035, -.43]], { len: 1.1, w: .085 }), N = X.swallow ??= makeSwallow(X), nf = burners(X, N, N.root, N.flameAt, { len: 2.4, w: .28 }); X.root.add(N.root); N.root.scale.setScalar(.66); N.root.visible = false; N.carry(false); const nz = { on: 0, x: 9, y: 26, z: -40, vx: 0, cd: 0, tg: null, n: 0, roll: 0 };
-  e.post.fade = 0; // burst through the waterfall
-  const wf = W.waterfall(70, 80); wf.position.set(mid(30), 26, 34); X.root.add(wf); wf.material.uniforms.uOpen.value = 0; V.set(0); j.root.position.set(mid(30), 16, 10); cam.cut([mid(60) + 5, 15, 74], [mid(34), 17, 30], 44); ui.launchHud('ホークバイバー発進', 'Stage 3 · Intercept the saucers'); await k.wait(.3); A.sfx('splash', 1.1); fx.dust(v3(mid(34), 17, 36), 12, 4, '#eafaff', .9, 6); k.tween(.5, q => { wf.material.uniforms.uOpen.value = q * .32; }); k.tween(1.1, q => { j.root.position.set(lerp(mid(30), mid(95), q), lerp(16, 15, q), lerp(20, 100, q)); }, 'lin'); await k.wait(.45); cam.move([mid(60) + 3, 14, 70], [mid(110), 16, 120], .6, 'io', 54); await k.wait(.6);
-  z = 100; ui.say('nagisa', 'Riki! Enemy saucers dead ahead!', 'o2', { jp: 'リキ！前方に敵円盤！', radio: true, min: 1.6 }).then(() => X.skipping || ui.say('pilot', 'Out of my way!', 'h6', { jp: 'じゃまだ！どけえっ！', radio: true, min: 1 })).then(() => k.until(() => t > 6.2 || X.skipping)).then(() => { if (X.skipping || t > D) return; nz.on = 1; nz.z = -34; A.sfx('jet', .7, 1.35); return ui.say('nagp', `Swallow Vyber, joining up! Let's go, Riki!`, 'o10', { jp: 'スワローバイバー、合流！いくわよ、リキ！', radio: true, min: 1.6 }); }).then(() => k.until(() => nz.n > 1 || t > 18 || X.skipping)).then(() => X.skipping || t > D - 2 || ui.say('nagp', 'Got one! Keep up!', 'o11', { jp: 'もらった！遅れないで！', radio: true, min: 1 })); ui.hint('<b>ARROWS</b> FLY &nbsp; <b>SPACE</b> PHOTON VULCAN', true); k.wait(4.5).then(() => ui.hint());
-  const foes = [], shots = [], balls = [], rings = []; const plan = [[1, 'v', 3], [3.6, 'r'], [5.2, 'l', 4], [8.0, 'r'], [9.4, 'c', 5], [12.6, 'r'], [13.6, 'v', 5], [16.2, 'r'], [17.2, 'l', 5], [19.6, 'r'], [20.4, 'c', 6]]; let total = 0; plan.forEach(p => total += p[1] === 'r' ? 1 : p[2]); const D = 25; let pi = 0; X.saucers ??= []; const mkF = () => { const f = X.saucers.find(s => !s.used) ?? (() => { const s = buildSaucer(); X.saucers.push(s); return s; })(); f.used = true; f.root.visible = true; X.root.add(f.root); f.root.scale.setScalar(1.9); f.kit.each(u => u.uTintC.value.setRGB(1.5, 1.3, 1.5)); return f; }; X.saucers.forEach(s => s.used = false);
+  // ---- one quiet wide shot: the fall fills the head of the valley, a speck breaks out of it, grows, goes by; the camera turns with him and drops in behind
+  e.post.fade = 0; const F = X.falls ??= W.buildFalls(), FZ = -250; X.root.add(F.g); F.wf.material.uniforms.uOpen.value = -1; F.g.position.set(mid(FZ), 0, FZ); F.g.rotation.y = Math.atan2(mid(FZ + 150) - mid(FZ), 150); ui.launchHud(); j.root.visible = false; A.loop('wind', .12, .7);
+  const chase = (z, p, l) => { p.set(mid(z - 9.5) + px * .72, py * .8 + 4.6, z - 9.5); l.set(mid(z + 28) + px * .82, py * .88 + 1.6, z + 28); };
+  {
+    const CZ = FZ + 158, C = v3(mid(CZ) - 9, 6.5, CZ), L = v3(mid(FZ) + 4, 47, FZ), T0 = 1.25, TP = T0 + (CZ - FZ) / 74, p = v3(), l = v3(), cl = v3(), a = v3(), y0 = 34; let u = 0, out = 0, by = 0, wet = 0; cam.cut(C.toArray(), L.toArray(), 44);
+    await k.until(() => u > TP + 1.5 || X.skipping, (_, __, dt) => {
+      u += dt; z = FZ + 74 * (u - T0); V.set(Math.max(-250, z)); const q = clamp((u - T0) / (TP - T0)), y = lerp(y0, 14, smooth(q * 1.05)); dome.position.set(mid(z), -30, z);
+      if (u > T0 && !out) { out = 1; j.root.visible = true; A.sfx('splash', 1.2); A.sfx('jet', .5, .8); for (let i = 0; i < 5; i++) fx.dust(v3(mid(FZ) + rnd(-5, 5), y0 + rnd(-4, 4), FZ + 5), 5, 6, '#f2fcff', 1.3, 13); fx.ring(v3(mid(FZ), y0, FZ + 5), 15, '#eafcff', .6, { flat: false }); }
+      j.root.position.set(mid(z), y, z); const hd = Math.atan2(mid(z + 6) - mid(z), 6), dy = smooth(q * 1.05) < 1 ? .10 * Math.sin(q * PI) : 0; j.root.rotation.set(dy, hd, Math.sin(clamp((u - TP + .9) / 1.5) * PI) * .75); wet -= dt; if (out && u < T0 + 1.1 && wet < 0) { wet = .05; fx.dust(j.root.position.clone().add(v3(0, 0, -3)), 1, 1.5, '#eefaff', .7, 2); }
+      if (!by && u > TP - .28) { by = 1; A.sfx('whoosh', 1.1, .8); A.sfx('jet', .9, 1.1); }
+      chase(z, p, l); const w = ease.io(clamp((u - TP + .08) / 1.35)), f = smooth((u - T0 - .2) / 1.1), g = smooth((u - TP - .25) / .9); cl.copy(L).lerp(j.root.position, f * .82 + .18 * smooth((u - T0 - 1) / .8)).lerp(l, g); cam.job++; cam.follow = null; cam.p.lerpVectors(C, p, w); cam.p.y += Math.sin(w * PI) * 2; cam.l.copy(cl); cam.fov = lerp(44, 56, w) - 8 * f * (1 - w) * (1 - smooth((u - TP + .7) / .5)); cam.roll = 0;
+      if (A.loops.wind) A.loops.wind.g.gain.value = lerp(.12, .3, w);
+    });
+    A.unloop('wind', .6); X.root.remove(F.g); j.root.visible = true; z = Math.max(z, FZ + 74 * (TP + 1.5 - T0)); ui.launchHud('ホークバイバー発進', 'Stage 3 · Intercept the saucers'); ui.setSync(X.sync);
+  }
+  ui.say('nagisa', 'Riki! Enemy saucers dead ahead!', 'o2', { jp: 'リキ！前方に敵円盤！', radio: true, min: 1.6 }).then(() => X.skipping || ui.say('pilot', 'Out of my way!', 'h6', { jp: 'じゃまだ！どけえっ！', radio: true, min: 1 })).then(() => k.until(() => t > 4.6 || X.skipping)).then(() => { if (X.skipping || t > D) return; nz.on = 1; nz.z = -34; A.sfx('jet', .7, 1.35); return ui.say('nagp', `Swallow Vyber, joining up! Let's go, Riki!`, 'o10', { jp: 'スワローバイバー、合流！いくわよ、リキ！', radio: true, min: 1.6 }); }).then(() => k.until(() => nz.n > 1 || t > 12 || X.skipping)).then(() => X.skipping || t > D - 2 || ui.say('nagp', 'Got one! Keep up!', 'o11', { jp: 'もらった！遅れないで！', radio: true, min: 1 })); ui.hint('<b>ARROWS</b> FLY &nbsp; <b>SPACE</b> PHOTON VULCAN', true); k.wait(4.5).then(() => ui.hint());
+  const foes = [], shots = [], balls = [], rings = []; const plan = [[.3, 'v', 3], [2.4, 'r'], [3.4, 'l', 4], [5.8, 'r'], [6.8, 'c', 5], [9.2, 'r'], [10.0, 'v', 5], [11.6, 'r'], [12.0, 'c', 5]]; let total = 0; plan.forEach(p => total += p[1] === 'r' ? 1 : p[2]); const D = 16; let pi = 0; X.saucers ??= []; const mkF = () => { const f = X.saucers.find(s => !s.used) ?? (() => { const s = buildSaucer(); X.saucers.push(s); return s; })(); f.used = true; f.root.visible = true; X.root.add(f.root); f.root.scale.setScalar(1.9); f.kit.each(u => u.uTintC.value.setRGB(1.5, 1.3, 1.5)); return f; }; X.saucers.forEach(s => s.used = false);
   // gun sight ahead of the nose, brackets around whatever the vulcans would pick
   let aimT = null; const prj = p => { const q = p.clone().project(e.cam); return [(q.x + 1) / 2, (1 - q.y) / 2, q.z]; }, sight = ui.layer((g, _, W2, H2, u) => { if (!j.root.visible || X.skipping) return; const col = aimT ? HUD.red : HUD.amber, a = prj(v3(mid(z + 46) + px, py, z + 46)); cross(g, a[0] * W2, a[1] * H2, u * 3.4, u * .42, col); if (aimT && !aimT.dead) { const b = prj(aimT.f.root.position), s = Math.max(u * 3.2, u * 420 / Math.max(20, aimT.z - z)); corners(g, b[0] * W2, b[1] * H2, s, u * .42, col); } });
   const ballMat = () => fx.glow(v3(), 2.6, '#a8ff50', 0, 1.3); const jp = v3();
@@ -161,7 +95,7 @@ export async function flight(X) {
     // Nagisa: sweeps in over his shoulder, then keeps station ahead and picks her own targets
     if (nz.on) { N.root.visible = true; const wx = clamp(px * -.55 + (nz.tg && !nz.tg.dead ? (nz.tg.x - px) * .35 : 0), -11, 11) + (px >= 0 ? -5 : 5), q = 1 - Math.exp(-dt * 1.6), ox = nz.x; nz.x = lerp(nz.x, wx, q); nz.vx = lerp(nz.vx, (nz.x - ox) / Math.max(dt, .001), .15); nz.y = lerp(nz.y, clamp(py + 4.5, 12, 24), q); nz.z = lerp(nz.z, 19 + Math.sin(t * .8) * 3, 1 - Math.exp(-dt * 1.3)); if (nz.z < 8 && nz.z > -20) nz.roll = Math.min(PI * 2, nz.roll + dt * 7); N.root.position.set(mid(z + nz.z) + nz.x, nz.y, z + nz.z); N.root.rotation.set(-.03, hd + nz.vx * .012, -nz.vx * .055 + nz.roll);
       nz.cd -= dt; if (nz.z > 10 && nz.cd < 0) { if (!nz.tg || nz.tg.dead) nz.tg = foes.filter(f => !f.dead && f.z > z + 45 && f.z < z + 120).sort((a, b) => Math.abs(b.x - px) - Math.abs(a.x - px))[0]; if (nz.tg) { nz.cd = 2.6; const f = nz.tg; f.mark = 1; for (let i = 0; i < 6; i++) k.wait(i * .07).then(() => { if (f.dead) return; const a = N.muzzle(i), b = fx.beam(a, a.clone().lerp(f.f.root.position, .96), .16, { col: '#ff7ab0', core: '#ffffff', dur: .07 }); fx.glow(a, 1.6, '#ff9ac0', .1, 1.2); N.recoil(i % 2); A.sfx('laser', .2, 1.35); if (i === 5) { nz.n++; kill(f); } }); } } }
-    cam.job++; const cz = z - 9.5; cam.p.lerp(v3(mid(cz) + px * .72, py * .8 + 4.6, cz), 1); cam.l.set(mid(z + 28) + px * .82, py * .88 + 1.6, z + 28); cam.fov = 56; cam.roll = -vx * .0022; X.sl.set(.22, 0, '#ffffff'); wf.visible = false;
+    cam.job++; chase(z, cam.p, cam.l); cam.fov = 56; cam.roll = -vx * .0022; X.sl.set(.10, 0, '#ffffff');
   });
   function kill(f) { if (f.dead) return; f.dead = 1; f.f.root.visible = false; X.sync += .30 / total; ui.setSync(X.sync, 1); A.sfx('boom_s', .7, 1.15); const p = f.f.root.position; fx.explosion(p.clone(), 3.6, { dur: .7 }); fx.sparks(p.clone(), 12, '#ffd080', 22, .5, 2); fx.debris(p.clone(), 5, { col: ['#7b3aa0', '#381a5c'], sp: 14, size: .7, floor: -50 }); }
   function hit(p) { hurt = .7; inv = 1.4; e.addShake(1); A.sfx('hit'); A.sfx('boom_s', .7); fx.explosion(p.clone(), 1.8, { dur: .5 }); X.sync = Math.max(0, X.sync - .02); ui.setSync(X.sync); X.flash('#ff4020', .35, .25); }

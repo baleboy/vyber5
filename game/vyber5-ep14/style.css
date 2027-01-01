@@ -90,6 +90,7 @@ html,body{height:100%;background:#050308;overflow:hidden;color:#fff;font-family:
 .it.no{opacity:.55}.it.lock .nm{letter-spacing:.3em}
 .it.fin .bg{background:linear-gradient(90deg,#e2231a,#ff9a14)}.it.fin .nm{font-size:calc(var(--u)*4)}
 .desc{margin:calc(var(--u)*1.2) 0 0 calc(var(--u)*6);font:600 calc(var(--u)*2.75)/1.15 BarlowR;color:#fff;background:rgba(18,10,22,.92);padding:calc(var(--u)*1) calc(var(--u)*2.4);min-height:calc(var(--u)*8.4);clip-path:polygon(0 0,100% 6%,98.5% 100%,1% 96%)}
+.it.sel::before{pointer-events:none}.desc{box-sizing:border-box}
 .desc b{color:var(--yel);font-weight:600}
 @keyframes slin{from{transform:translateX(calc(var(--u)*40));opacity:0}}
 @keyframes sp{to{transform:rotate(120deg)}}

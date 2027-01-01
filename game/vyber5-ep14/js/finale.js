@@ -4,12 +4,13 @@ import { THREE, v3, clamp, lerp, smooth } from './engine.js';
 import { VP, EP, mix } from './cast.js';
 import { circle as ring, line } from './hud.js';
 import { A } from './audio.js';
+import { skyCatch } from './skycatch.js';
 import { AUTO, rnd } from './core.js';
 const PI = Math.PI, INK = '#14060e', YEL = '#ffc917', GRN = '#7dffb0';
 export const SEAM = Math.atan2(.55, .83); // the angle the beast comes apart at in the film that follows
 
 export function makeFinale(X, H) {
-  const { k, cam, ui, fx, e } = X, { V, M, S, sword, st, EX, fly, aim, core } = H, over = () => X.skipping;
+  const { k, cam, ui, fx, e } = X, { V, M, S, sword, st, EX, aim, core } = H, over = () => X.skipping;
   const proj = p => { const q = p.clone().project(e.cam); return [(q.x + 1) / 2, (1 - q.y) / 2, q.z < 1]; };
   const WORTH = { perfect: 1, good: .5, miss: 0 }, mark = (w, g) => { (st.log ??= []).push([w, g]); st.shouts++; st.shout += WORTH[g]; return g; };
   const brief = async (html, pause) => { ui.hint(html, true); if (!AUTO) { X.in.hits.clear(); await k.until((t0 => () => over() || k.t - t0 > pause)(k.t)); } };
@@ -18,31 +19,8 @@ export function makeFinale(X, H) {
   const KEY = () => X.in.touch ? 'TAP' : 'SPACE';
 
   // ================= 1. THE CATCH =================
-  // the blade tumbles down on the wind; fly the robot under it and close the hand on the hilt
-  async function catchBlade() {
-    let tries = 0, res = null, rx = 0, ry = 0, vx = 0, vy = 0; const REACH = 2.7; V.air = true; V.jets(1);
-    while (!res && !over()) {
-      tries++; const easy = tries > 2, ph = rnd(6.28), side = rnd() > .5 ? 1 : -1, x0 = side * rnd(3.5, 5.5), amp = tries > 1 ? 1.6 : 2.4, w = 1.5, spin = rnd(5, 7) * -side; let t = 0, sx = x0, sy = 31, stun = 0, near = false; const sp = easy ? 5.6 : tries > 1 ? 6.0 : 6.7;
-      X.root.add(sword.root); sword.root.visible = true; sword.root.scale.setScalar(1.05); const hd0 = V.fist(); let look = 17;
-      const put = () => { V.root.position.set(rx, ry, 0); V.root.rotation.set(0, .35, -vx * .022); sword.root.position.set(sx, sy, hd0.z); sword.root.rotation.set(0, .3, spin * t * .55 + ph); }, view = a => { look = lerp(look, clamp((sy + ry + 7) / 2, 12, 17), a); cam.p.lerp(v3(rx * .35 - 3, 2.2 + ry * .3, 27), a); cam.l.lerp(v3(rx * .45 + .4, look, 0), a); cam.fov = 56; };
-      cam.job++; cam.follow = null; put(); if (tries === 1) view(1);
-      const L = ui.layer((g, _, W, Hh, u) => { if (res || over()) return; const h = V.fist(), a = proj(h), b = proj(v3(sx, sy, hd0.z)), c = proj(h.clone().add(v3(REACH, 0, 0))), r = Math.max(u * 4, Math.abs(c[0] - a[0]) * W); g.setLineDash([u * 1.6, u * 1.6]); g.strokeStyle = near ? GRN : 'rgba(255,248,224,.6)'; g.lineWidth = u * .5; g.beginPath(); g.moveTo(a[0] * W, a[1] * Hh); g.lineTo(b[0] * W, b[1] * Hh); g.stroke(); g.setLineDash([]); circle(g, a[0] * W, a[1] * Hh, r, u * .9, stun > 0 ? '#8a8498' : near ? GRN : '#fff'); circle(g, b[0] * W, b[1] * Hh, u * 3, u * .8, near ? GRN : YEL); if (near && stun <= 0) word(g, KEY(), a[0] * W + r + u * 11, a[1] * Hh, u * 6, GRN); });
-      await brief('<b>ARROWS</b> FLY UNDER THE BLADE — <b>SPACE</b> CATCH THE HILT!', tries === 1 ? 1.1 : .3); X.sl.set(.3, 1, '#fff0d0', 1.57); A.sfx('swing', 1, .7); let whoo = 0, gone = false;
-      await k.until(() => res || gone || over(), (_, __, dt) => {
-        t += dt; stun -= dt; sy -= sp * dt; sx = lerp(x0, x0 * .35, clamp(t / 2.6)) + Math.sin(ph + t * w) * amp; whoo += dt; if (whoo > .45) { whoo = 0; A.sfx('swing', .4, 1 + t * .1); fx.glint(sword.root.localToWorld(v3(0, 6, 0)), 3.4, '#fff6d0', .3); }
-        const h = V.fist(), dx = sx - h.x, dy = sy - h.y; let ax = X.in.ax, ay = X.in.ay, ok = X.in.hit('ok'); if (AUTO) { ax = clamp(dx * .9, -1, 1); ay = clamp(dy * .25, -1, .4); ok = Math.hypot(dx, dy) < .8; } X.ask = { k: 'catch', x: dx, y: dy > 6 ? 0 : dy, on: Math.hypot(dx, dy) < 1.7 };
-        vx += (ax * 34 - vx * 4.4) * dt; vy += (ay * 34 - vy * 4.6) * dt; rx = clamp(rx + vx * dt, -8, 8); ry = clamp(ry + vy * dt, -5, 5); if (easy && Math.abs(dy) < 9) sx = lerp(sx, h.x, 1 - Math.exp(-dt * 5)); put(); V.rig.jit = .012; view(1 - Math.exp(-dt * 5)); const d = Math.hypot(dx, dy); near = d < REACH;
-        if (ok && stun <= 0) { if (near) res = tries > 1 ? 'good' : d < 1.15 ? 'perfect' : 'good'; else { stun = .35; A.sfx('whoosh', .7, 1.3); ui.stamp('TOO SOON!', 'miss low'); } }
-        if (sy < h.y - 4.5) gone = true;
-      });
-      L.off(); X.sl.set(0); V.rig.jit = 0; X.ask = null; if (over()) break;
-      if (!res && easy) res = 'miss'; // it drops into the open hand all the same
-      if (!res) { ui.showGrade('miss', 'IT SLIPS PAST!'); const y1 = sy; k.tween(.6, q => { sword.root.position.y = y1 - q * 26; }, 'in'); await k.wait(.45); // she is already on her way down for it
-        ui.chat('nagp', 'Riki! Catch! The Star Blade!', null, { jp: 'リキ！受けとって！スターブレードよ！', min: 1.2 }); S.root.visible = true; A.sfx('jet', 1, 1.2); await k.wait(.15); sword.root.visible = false; await fly(X, S, [[-34, -14, -10], [-12, 8, -7], [1, 24, -5], [10, 44, -6]], 1.1, { roll: q => q * 2.2 }); S.root.visible = false; }
-    }
-    ui.hint(); X.ask = null; const g = res ?? 'good'; if (!over()) { mark('catch', g); ui.showGrade(g, { perfect: 'PERFECT CATCH!!', good: 'GOT IT!', miss: 'JUST IN TIME!' }[g]); }
-    const back = [rx, ry]; k.tween(.5, q => { V.root.position.set(back[0] * (1 - q), back[1] * (1 - q), 0); V.root.rotation.set(0, .35, 0); }); V.jets(0); return g;
-  }
+  // after it through the sky, with his hand on the hilt (skycatch.js). Gives back a call that clears the clouds away.
+  async function catchBlade(seize) { const r = await skyCatch(X, { V, S, sword, seize, aim }); if (!over()) mark('catch', r.grade); return r.done; }
 
   // ================= 2. THE DIVE =================
   // straight down its throat: a thin red line shows where the next blast will pass

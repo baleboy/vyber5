@@ -142,6 +142,13 @@ html,body{touch-action:none;-webkit-user-select:none;user-select:none;overscroll
 .ehud .st{font-size:calc(var(--u)*3)}.ehud .st b,.ehud .st i{font-size:1.25em}
 
 .stamp.trick{left:24%;top:66%;font-size:calc(var(--u)*6.4);-webkit-text-stroke-width:calc(var(--u)*1.7);color:#c9fff0}
+/* Nagisa's balloon during the fall */
+.balloon{position:absolute;right:5%;top:20%;width:calc(var(--u)*62);height:calc(var(--u)*30);animation:balloon 2.3s both;z-index:5}
+.balloon svg{position:absolute;left:20%;top:0;width:80%;height:88%;overflow:visible}.balloon path{fill:#fffdf4;stroke:#14060e;stroke-width:5;stroke-linejoin:round;vector-effect:none}
+.balloon img{position:absolute;left:0;bottom:0;width:calc(var(--u)*25);height:calc(var(--u)*25);object-fit:cover;object-position:50% 10%;border-radius:50%;border:calc(var(--u)*.8) solid #14060e;background:#f2a9bf;box-sizing:border-box}
+.balloon b{position:absolute;left:38%;right:3%;top:24%;text-align:center;font:calc(var(--u)*4.7)/1 Dela;color:#e2392a;transform:rotate(-4deg);white-space:nowrap}
+.balloon i{position:absolute;left:38%;right:3%;top:48%;text-align:center;font:normal calc(var(--u)*3)/1 Zen,Dela;color:#14060e;transform:rotate(-4deg);white-space:nowrap}
+@keyframes balloon{0%{transform:scale(.2) rotate(8deg);opacity:0}7%{transform:scale(1.12) rotate(-3deg);opacity:1}12%{transform:scale(1)}90%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:0}}
 .stamp.trick.run{left:19%;top:42%}
 /* the name of a switch, hung on the switch itself: tapping either of them works it */
 .swt{position:absolute;transform:translate(-50%,calc(var(--u)*-15));padding:calc(var(--u)*3) calc(var(--u)*6) calc(var(--u)*18);margin-top:calc(var(--u)*-3);pointer-events:none;cursor:pointer;opacity:0;visibility:hidden}

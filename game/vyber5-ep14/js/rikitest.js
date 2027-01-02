@@ -1,61 +1,25 @@
-// Test: Riki as a plain figure that wears the drawing. Four drawings (front, back, both sides) and four of the head are laid
+// Test: Takeshi as a plain figure that wears the drawing. Four drawings (front, back, both sides) and four of the head are laid
 // over the figure in its bind pose, straight on, and stay with it when it moves. The current model stands next to it.
 import { Engine, THREE, G, clamp, smooth } from './engine.js';
-import { loadHuman, Human, HPOSE, runPose } from './human.js';
+import { Human, HPOSE, runPose } from './human.js';
+import { BODY, HEAD, loadDrawn, DrawnRiki } from './drawn.js';
 import { waterMat } from './world.js';
 const PI = Math.PI, UP = new THREE.Vector3(0, 1, 0);
 
-// what each drawing covers, in units of the figure: centre and half height; the head drawings are square
-export const BODY = { c: 5.5, h: 5.9, a: .75 }, HEAD = { c: 9.78, h: 1.5, a: 1 };
-const inflate = async url => { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); let b = new Uint8Array(await r.arrayBuffer()); if (b[0] === 0x1f && b[1] === 0x8b) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); return b; };
-async function loadSimple(D) {
-  const b = await inflate(new URL('../assets/models/riki_simple.bin.gz', import.meta.url)), n = new DataView(b.buffer).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), o = 4 + n, f = b.buffer;
-  for (const p of h.parts) { const v = p.nv; p.P = new Int16Array(f, o + p.P, v * 3); p.N = new Int16Array(f, o + p.N, v * 3); p.X = new Uint8Array(f, o + p.X, v * 4); p.Y = new Uint8Array(f, o + p.Y, v * 4); p.M = new Uint8Array(f, o + p.M, v); p.I = new Uint32Array(f, o + p.I, p.ni); D.parts.push(p); }
-}
-const ARM = /^(sh|el|wr|f|t)[LR]/;
-export class PaperRiki extends Human {
-  constructor(D, tex) {
-    super({ outfit: 'civS' }); for (const g of ['head', 'headOpen', 'hairLow', 'helmet', 'carried', 'hairSide', 'hairTop']) this.show(g, false);
-    for (const p of D.parts) if (['handS', 'headS'].includes(p.group)) this.part(p); this.show('hairTop', true); this.show('hairSide', true);
-    const arm = this.names.map(n => ARM.test(n) ? 1 : 0); this.worn = [];
-    for (const q of this.parts) { const k = { civS: 0, headS: 1, hairTop: 2, hairSide: 2 }[q.group]; if (k === undefined) continue; const { p, mesh } = q, n = p.nv, B = new Float32Array(n * 3), N = new Float32Array(n * 3), K = new Float32Array(n * 2);
-      for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) { B[i * 3 + c] = p.P[i * 3 + c] / 3000; N[i * 3 + c] = p.N[i * 3 + c] / 32767; } let a = 0; for (let j = 0; j < 4; j++) a += arm[p.X[i * 4 + j]] * p.Y[i * 4 + j] / 255; K[i * 2] = p.paints[p.M[i]] === 'shoe' ? -1 : k; K[i * 2 + 1] = a; }
-      mesh.geometry.setAttribute('aB', new THREE.BufferAttribute(B, 3)); mesh.geometry.setAttribute('aBn', new THREE.BufferAttribute(N, 3)); mesh.geometry.setAttribute('aK', new THREE.BufferAttribute(K, 2)); this.worn.push(mesh); }
-    if (tex) this.wear(tex); this.refresh(true);
-  }
-  // the head turns like a drawn one: seen from the side it takes the side drawing for the whole face, otherwise the front one
-  wear({ body, face, hair }) {
-    const m = this.mat.clone(); for (const k in this.mat.uniforms) m.uniforms[k] = this.mat.uniforms[k]; this.view = { value: new THREE.Vector3(0, 0, 1) }; Object.assign(m.uniforms, { tBody: { value: body }, tFace: { value: face }, tHair: { value: hair }, uSoft: { value: .55 }, uView: this.view });
-    m.vertexShader = m.vertexShader.replace('out vec3 vC', 'in vec3 aB,aBn; in vec2 aK; out vec3 vB,vBn; out vec2 vK; out vec3 vC').replace('vC=color;', 'vC=color; vB=aB; vBn=aBn; vK=aK;');
-    const f = v => `(${v.toFixed(4)})`;
-    // every picture holds four views: front and back above, his left and his right below
-    m.fragmentShader = m.fragmentShader.replace('in vec4 vI;', `in vec4 vI; in vec3 vB,vBn; in vec2 vK; uniform sampler2D tBody,tFace,tHair; uniform float uSoft; uniform vec3 uView;
-      vec3 look(float i,float u,float lod){ bool b=vK.x<.5; float y=vK.x<-.5?min(vB.y,.40):vB.y, v=b?(y-${f(BODY.c - BODY.h)})/${f(BODY.h * 2)}:(vB.y-${f(HEAD.c - HEAD.h)})/${f(HEAD.h * 2)}; vec2 q=vec2(mod(i,2.)+clamp(u,.01,.99),(i<1.5?1.:0.)+clamp(v,.01,.99))*.5; return b?textureLod(tBody,q,lod).rgb:vK.x<1.5?textureLod(tFace,q,lod).rgb:textureLod(tHair,q,lod).rgb; }
-      vec3 drawn(){ bool bd=vK.x<.5, fc=!bd&&vK.x<1.5; float w=bd?${f(BODY.h * BODY.a * 2)}:${f(HEAD.h * 2)}, ppu=bd?${f(1664 / BODY.h / 2)}:${f(1024 / HEAD.h / 2)}; float lod=max(0.,log2(max(length(dFdx(vB)),length(dFdy(vB)))*ppu)-.35);
-        vec3 n=normalize(vBn); float fx=vB.x/w, fz=vB.z/w, side=1.; if(bd) side=mix(.95,0.,smoothstep(.35,.65,vK.y)); else if(fc) side=mix(.36,60.,step(.86,abs(uView.x)))*step(-.3,n.z*1.);
-        float k=smoothstep(-.06,.06,abs(n.x)*side-abs(n.z)); vec3 a=n.z>0.?look(0.,.5+fx,lod):look(1.,.5-fx,lod), b=n.x>0.?look(2.,.5-fz,lod):look(3.,.5+fz,lod); return mix(a,b,k); }`)
-      .replace('vec3 base=vC*uLitTint, sh=vS*uShadeTint;', 'vec3 dr=drawn(); vec3 base=dr*uLitTint, sh=dr*mix(vec3(1.),vec3(.66,.56,.72),uSoft)*uShadeTint;').replace('float gloss=vI.y;', 'float gloss=0.;');
-    this.paper = m; this.worn.forEach(q => { q.material = m; });
-  }
-  face(cam) { if (this.view) { const c = this.b.head.worldToLocal(cam.position.clone()); this.view.value.copy(c.normalize()); } }
-}
-
 const q = new URLSearchParams(location.search), $ = s => document.querySelector(s), e = new Engine($('#gl')); G.uFogCol.value.set('#cfc4b0'); G.uFogNear.value = 900; G.uFogFar.value = 2000; G.uLitTint.value.set('#ffffff'); G.uShadeTint.value.set('#ffffff'); e.shadowSize = 7; e.shadowFocus.set(0, 4.5, 0);
-const tex = (n) => new Promise((r, x) => new THREE.TextureLoader().load(new URL('../assets/img/' + n, import.meta.url).href, t => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; r(t); }, undefined, x));
 (async () => {
-  const D = await loadHuman(); await loadSimple(D); window.THREE = THREE;
-  const worn = q.has('guide') ? null : Object.fromEntries(await Promise.all(['body', 'face', 'hair'].map(async n => [n, await tex(`riki_wear_${n}.webp`)])));
-  const P = new PaperRiki(D, worn); e.scene.add(P.root); window.T = { P, e, G, D, HPOSE, runPose };
+  const { D } = await loadDrawn(!q.has('guide')); window.THREE = THREE;
+  const SUIT = q.has('suit'), P = new DrawnRiki({ outfit: SUIT ? 'suit' : 'civ' }); e.scene.add(P.root); window.T = { P, e, G, D, HPOSE, runPose };
   if (q.has('guide')) { // straight-on views of the bare figure, flat colours: what the drawings are made over
     P.show('wrap', false); P.tails.forEach(t => { t.mesh.visible = false; }); P.rig.idle = 0; P.rig.set(HPOSE.bind); P.rig.apply(true); P.mats.forEach(m => { m.uniforms.uThr.value = -3; }); G.uShadowOn.value = 0; G.uFogCol.value.set('#e8e4da'); e.scene.background = new THREE.Color('#e8e4da');
-    const arms = P.parts.find(p => p.group === 'civS'), full = arms.mesh.geometry.index, K = arms.mesh.geometry.attributes.aK.array, cut = []; for (let i = 0; i < full.count; i += 3) { const [a, b, c] = [0, 1, 2].map(k => full.array[i + k]); if (K[a * 2 + 1] + K[b * 2 + 1] + K[c * 2 + 1] < 1.5) cut.push(a, b, c); } const bare = new THREE.BufferAttribute(new Uint32Array(cut), 1);
-    window.GUIDE = (view, head) => { const F = head ? HEAD : BODY, side = view === 'left' || view === 'right', d = 400, yaw = { front: 0, back: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 }[view]; arms.mesh.geometry.setIndex(side ? bare : full); P.show('handS', !side); e.resize(innerWidth, innerHeight); e.cam.fov = 2 * Math.atan(F.h / d) * 180 / Math.PI; e.cam.near = 300; e.cam.far = 500; e.cam.updateProjectionMatrix(); e.cam.position.set(Math.sin(yaw) * d, F.c, Math.cos(yaw) * d); e.cam.lookAt(0, F.c, 0); e.render(.01); e.render(.01); }; window.SCENE = 'ready'; return; }
+    const arms = P.worn.filter(m => ['suit', 'civS'].includes(m.name)).map(m => { const full = m.geometry.index, K = m.geometry.attributes.aK.array, cut = []; for (let i = 0; i < full.count; i += 3) { const [a, b, c] = [0, 1, 2].map(k => full.array[i + k]); if (K[a * 3 + 1] + K[b * 3 + 1] + K[c * 3 + 1] < 1.5) cut.push(a, b, c); } return { m, full, bare: new THREE.BufferAttribute(new Uint32Array(cut), 1) }; }), hands = P.parts.filter(q => q.group === 'handS' || q.p.paints.join() === 'glove');
+    window.GUIDE = (view, head) => { const F = head ? HEAD : BODY, side = view === 'left' || view === 'right', d = 400, yaw = { front: 0, back: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 }[view]; arms.forEach(a => a.m.geometry.setIndex(side ? a.bare : a.full)); hands.forEach(h => { h.mesh.visible = !side; }); e.resize(innerWidth, innerHeight); e.cam.fov = 2 * Math.atan(F.h / d) * 180 / Math.PI; e.cam.near = 300; e.cam.far = 500; e.cam.updateProjectionMatrix(); e.cam.position.set(Math.sin(yaw) * d, F.c, Math.cos(yaw) * d); e.cam.lookAt(0, F.c, 0); e.render(.01); e.render(.01); }; for (const i of ['#msg', '#bar', '#names']) $(i).remove(); $('#gl').style.height = '100%'; window.SCENE = 'ready'; return; }
 
-  const N = new Human({ outfit: 'civ' }), both = [N, P]; e.scene.add(N.root); e.fx.add(N.visor, P.visor); T.N = N;
+  const N = new Human({ outfit: SUIT ? 'suit' : 'civ' }), both = [N, P]; e.scene.add(N.root); e.fx.add(N.visor, P.visor); T.N = N;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), waterMat('#cbbfa8', '#bfb39c', .0)); ground.rotation.x = -Math.PI / 2; e.scene.add(ground); e.scene.background = new THREE.Color('#cfc4b0'); e.scene.add(new THREE.Mesh(new THREE.SphereGeometry(300, 24, 16), waterMat('#cdc3ae', '#cdc3ae', .0)));
   const cv = $('#gl'); let asp = 1;
   // ---- poses: p(t) gives the pose, or a fixed one; tilt and lift place the whole figure
-  const POSES = { Stand: { p: HPOSE.sheetCiv }, Run: { run: 1, wide: 1.22 }, Slide: { p: HPOSE.ride, tilt: -.42, lift: -2.9, wide: 1.35, wind: 9 }, Jump: { p: HPOSE.hero, lift: -1.1, wind: 6 }, Leap: { p: HPOSE.leap, lift: -.5, wind: 7 } }, VIEWS = { Front: [0, 5.3, 1], '3/4': [-.7, 5.3, 1], Side: [-PI / 2, 5.3, 1], Back: [PI, 5.3, 1], Face: [-.35, 9.55, .27] }, SHOW = { Both: [1, 1], Current: [1, 0], Drawn: [0, 1] };
+  const POSES = { Stand: { p: SUIT ? HPOSE.sheetSuit : HPOSE.sheetCiv }, Run: { run: 1, wide: 1.22 }, Slide: { p: HPOSE.ride, tilt: -.42, lift: -2.9, wide: 1.35, wind: 9 }, Jump: { p: HPOSE.hero, lift: -1.1, wind: 6 }, Leap: { p: HPOSE.leap, lift: -.5, wind: 7 } }, VIEWS = { Front: [0, 5.3, 1], '3/4': [-.7, 5.3, 1], Side: [-PI / 2, 5.3, 1], Back: [PI, 5.3, 1], Face: [-.35, 9.55, .27] }, SHOW = { Both: [1, 1], Current: [1, 0], Drawn: [0, 1] };
   const S = { yaw: -.5, to: null, pit: .03, ty: 5.3, z: 1, pose: 'Stand', show: 'Both', turn: false, ph: 0, acc: 0 };
   const mark = (id, n) => document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute('aria-pressed', b.textContent === n));
   const setPose = n => { S.pose = n; const q = POSES[n]; mark('poses', n); for (const h of both) { if (q.run) { h.rig.idle = 0; h.rig.set(runPose(S.ph)); } else { h.rig.idle = 1; h.rig.set(q.p); } } place(); both.forEach(h => h.settle(60)); };

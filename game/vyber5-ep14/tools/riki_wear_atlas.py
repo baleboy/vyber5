@@ -1,6 +1,6 @@
 # Turns the drawings (art/characters/riki_wear_*.webp) into the textures riki_wear_body/face/hair.webp.
-# Run in a work folder holding the drawings as d_fb/d_sides/d_heads.png and the guide masks made from rikitest.html?guide.
-import numpy as np; from PIL import Image; from scipy import ndimage as N
+# Run in a work folder holding the drawings as d_fb/d_sides/d_heads.png (argument suit: only d_fb/d_sides, the combat suit) and the guide masks made from rikitest.html?guide.
+import sys, numpy as np; from PIL import Image; from scipy import ndimage as N
 OUT='/Users/baleboy/Projects/vyber5/opus56-high/game/vyber5-ep14/assets/img/'
 load=lambda n:np.array(Image.open(n).convert('RGB')).astype(np.int16)
 def fill(a,keep,src=None): # every other pixel takes the colour of the nearest clean one (no ink)
@@ -9,6 +9,17 @@ def fill(a,keep,src=None): # every other pixel takes the colour of the nearest c
 def fore(a,tol=14): # the figure: what the pale ground does not reach from the border
     bg=np.median(a[20:60,20:200].reshape(-1,3),0); f=np.abs(a-bg).max(2)<tol; f=N.binary_closing(f,iterations=1); L,_=N.label(f); e=np.unique(np.concatenate([L[3],L[-4],L[:,3],L[:,-4]])); return ~np.isin(L,e[e>0])
 gm=lambda n,z:np.array(Image.fromarray((np.load('m_'+n+'.npy')*255).astype(np.uint8)).resize(z,Image.BILINEAR))>127
+
+def suit():
+    fb,sd=load('d_fb.png'),load('d_sides.png'); H,W=fb.shape[:2]; w=W//2; body=[]
+    for k,(src,x,n) in enumerate([(fb,0,'front'),(fb,w,'back'),(sd,0,'left'),(sd,w,'right')]):
+        a=src[:,x:x+w].copy(); a[:4]=a[4]; f=fore(a)
+        if k<2: f&=N.binary_dilation(gm('g_'+n,(w,H)),iterations=26)
+        if k>1: # the arm's stump becomes side panel
+            yy,xx=np.mgrid[0:H,0:w]; r,g,b=[a[...,i] for i in range(3)]; near=((xx-(639 if k==2 else 616))/78)**2+((yy-463)/100)**2<1; c=near&(r>90)&(g<70)&(b<80); c=N.binary_dilation(N.binary_opening(c,iterations=3),iterations=9)&near; L,m=N.label(c); z=N.sum(c,L,range(1,m+1)); c=L==1+int(np.argmax(z)); print(n,'stump',int(c.sum())); a[c]=[44,42,56]
+        f=N.binary_erosion(N.binary_opening(f,iterations=2),iterations=6); ink=N.binary_dilation(a.max(2)<30,iterations=2); body.append(fill(a,f,~ink))
+    A=np.vstack([np.hstack(body[:2]),np.hstack(body[2:])]); Image.fromarray(A).save(OUT+'riki_wear_suit.webp',quality=90,method=6); Image.fromarray(np.hstack(body)).resize((1800,600)).save('body.jpg')
+if 'suit' in sys.argv: suit(); sys.exit()
 fb,sd,hd=load('d_fb.png'),load('d_sides.png'),load('d_heads.png'); H,W=fb.shape[:2]; w=W//2; body=[]
 for k,(src,x,n) in enumerate([(fb,0,'front'),(fb,w,'back'),(sd,0,'left'),(sd,w,'right')]):
     a=src[:,x:x+w].copy(); a[:4]=a[4]; f=fore(a); 

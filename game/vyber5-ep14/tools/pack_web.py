@@ -5,7 +5,7 @@ src = pathlib.Path(__file__).resolve().parents[2]; out = pathlib.Path(sys.argv[1
 assert src not in out.parents and out != src, 'choose a folder outside the game'
 assert not out.exists() or not any(out.iterdir()), 'folder is not empty'
 page = sys.argv[2] if len(sys.argv) > 2 else 'index.html'
-SKIP = {'rikitest.js', 'riki_simple.bin.gz', 'riki_wear_body.webp', 'riki_wear_face.webp', 'riki_wear_hair.webp', 'beastview.js', 'docktest.js', 'humanview.js', 'robotview.js', 'teamview.js', 'human_build.js'}
+SKIP = {'rikitest.js', 'beastview.js', 'docktest.js', 'humanview.js', 'robotview.js', 'teamview.js', 'human_build.js'}
 snd, idx = bytearray(), {}
 def cp(a, b): b.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(a, b)
 for f in (src / g).rglob('*'):
@@ -18,6 +18,7 @@ for f in (src / g).rglob('*'):
     elif s == '.gz': cp(f, out / r.with_suffix(''))
     elif f.name == 'audio.js': continue
     elif f.name == 'human.js': t = out / r; t.parent.mkdir(parents=True, exist_ok=True); t.write_text(f.read_text().replace('riki.bin.gz', 'riki.bin'))
+    elif f.name == 'drawn.js': t = out / r; t.parent.mkdir(parents=True, exist_ok=True); t.write_text(f.read_text().replace('riki_simple.bin.gz', 'riki_simple.bin'))
     else: cp(f, out / r)
 A = out / g / 'assets' / 'sounds.bin'; A.write_bytes(snd); j = (src / g / 'js' / 'audio.js').read_text()
 for a, b in [("const r = await fetch('vyber5-ep14/assets/audio/' + p + '.ogg'); this.buf[k] = await this.c.decodeAudioData(await r.arrayBuffer());", "const [o, n] = IDX[p]; this.buf[k] = await this.c.decodeAudioData((await (pak ??= fetch('vyber5-ep14/assets/sounds.bin').then(r => r.arrayBuffer()))).slice(o, o + n));")]: assert j.count(a) == 1, a; j = j.replace(a, b)

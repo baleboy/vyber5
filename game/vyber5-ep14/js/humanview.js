@@ -1,4 +1,4 @@
-// Viewer for Riki: compare with the design sheet, try poses.
+// Viewer for Takeshi: compare with the design sheet, try poses.
 import { Engine, THREE, G, clamp } from './engine.js';
 import { loadHuman, buildRiki, HPOSE, HAND } from './human.js';
 import { waterMat } from './world.js';

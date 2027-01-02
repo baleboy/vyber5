@@ -1,4 +1,4 @@
-// Riki as one continuous figure: skinned on the CPU once per drawing (12 a second), fingers, hair and scarf included.
+// Takeshi as one continuous figure: skinned on the CPU once per drawing (12 a second), fingers, hair and scarf included.
 // The geometry comes from human_build.js through tools/bake_human.mjs.
 import { THREE, celMaterial, fxMaterial, ease, clamp, smooth } from './engine.js';
 import { paint, Kit, box, cyl } from './geo.js';
@@ -108,7 +108,7 @@ export class Human {
     for (const p of DATA.parts) if ([outfit, 'head', 'headOpen', 'hairTop', 'hairSide', 'hairLow', ...(scarf ? ['wrap'] : []), 'helmet', 'carried'].includes(p.group)) this.part(p);
     if (neck) this.part(throat());
     { const p = DATA.parts.find(p => p.group === 'visor'), P = new Float32Array(p.nv * 3), N = new Float32Array(p.nv * 3), c = this.bind.head; for (let i = 0; i < p.nv; i++) for (let j = 0; j < 3; j++) { P[i * 3 + j] = p.P[i * 3 + j] / 3000 - c.getComponent(j); N[i * 3 + j] = p.N[i * 3 + j] / 32767; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(new THREE.BufferAttribute(p.I, 1)); // glass: painted over the finished frame, and only in frames where the head itself was drawn
-      const m = fxMaterial(`uniform float uA; in vec3 vL; void main(){ if(uA<.5||!gl_FrontFacing) discard; float b=step(.0,sin(vL.x*7.+vL.y*9.+1.2))*step(.9,sin(vL.x*3.1+vL.y*4.+.35)); float e=smoothstep(.40,.47,abs(vL.x)); vec3 c=mix(vec3(.93,.52,.08),vec3(.62,.26,.05),e); o=vec4(mix(c,vec3(1.,.93,.7),b*.8),mix(.62,.8,e)); }`, { uA: { value: 0 } }, { add: false, vert: `out vec3 vL; void main(){ vL=position; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }` }); m.fragmentShader = m.fragmentShader.replace('in vec2 vUv; in vec3 vW;', ''); const v = this.visor = new THREE.Mesh(g, m); v.matrixAutoUpdate = v.matrixWorldAutoUpdate = false; v.frustumCulled = false; v.userData.on = false; v.onAfterRender = () => { m.uniforms.uA.value = 0; }; for (const q of this.parts) if (q.group === 'head' || q.group === 'headOpen') q.mesh.onBeforeRender = () => { if (v.userData.on) { m.uniforms.uA.value = 1; v.matrixWorld.copy(this.b.head.matrixWorld); } }; }
+      const m = fxMaterial(`uniform float uA; in vec3 vL; void main(){ if(uA<.5||!gl_FrontFacing) discard; float b=step(.0,sin(vL.x*7.+vL.y*9.+1.2))*step(.9,sin(vL.x*3.1+vL.y*4.+.35)); float e=smoothstep(.40,.47,abs(vL.x)); vec3 c=mix(vec3(.93,.52,.08),vec3(.62,.26,.05),e); o=vec4(mix(c,vec3(1.,.93,.7),b*.8),mix(.62,.8,e)); }`, { uA: { value: 0 } }, { add: false, vert: `out vec3 vL; void main(){ vL=position; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }` }); m.fragmentShader = m.fragmentShader.replace('in vec2 vUv; in vec3 vW;', ''); const v = this.visor = new THREE.Mesh(g, m); v.matrixAutoUpdate = v.matrixWorldAutoUpdate = false; v.frustumCulled = false; v.userData.on = false; v.onAfterRender = () => { m.uniforms.uA.value = 0; }; this.glass = () => { if (v.userData.on) { m.uniforms.uA.value = 1; v.matrixWorld.copy(this.b.head.matrixWorld); } }; for (const q of this.parts) if (q.group === 'head' || q.group === 'headOpen') q.mesh.onBeforeRender = this.glass; }
     this.tails = scarf ? [new Tail(this, { at: [-.34, 8.14, -.46], dir: [-.55, .05, -.83], len: 3.7, w: .33, seed: 0 }), new Tail(this, { at: [-.22, 8.04, -.5], dir: [-.3, -.35, -.88], len: 3.0, w: .3, seed: 1.7 })] : [];
     this.spring = { v: new THREE.Vector3(), x: new THREE.Vector3(), last: null }; this.helmet(helmet); this.mouth(0); this.rig = new HumanRig(this); this.rig.apply(true);
   }
@@ -165,7 +165,7 @@ export const HPOSE = {
   rest: { p: [.16, -.08, 0], hips: [0, .12, -.06], waist: [0, .05, .05], chest: [-.06, .05, .05], neck: [-.04, .2, -.05], fL: [.55, .02, .4], fR: [-.85, .35, -.45], gR: [-.98, -.95, .12, .25], elR: [0, -.4, 0], wrR: [0, 0, .4], hR: F.fist, gL: [1.75, -1.2, .75, .5], elL: [0, .5, 0], wrL: [0, 0, -.5], hL: F.grip },
 };
 
-// ---------- Riki in the Hawk's seat (1 unit = a tenth of the jet's), turning about his chest. Skinned once, then rigid. ----------
+// ---------- Takeshi in the Hawk's seat (1 unit = a tenth of the jet's), turning about his chest. Skinned once, then rigid. ----------
 // one drawing of the sprint; f: phase, 2 pi = two steps; w: 0 jog .. 1 flat out
 export function runPose(f, w = .7, lean = 0) {
   const leg = a => { const c = Math.cos(a), sn = Math.sin(a), up = Math.max(0, -sn); return { h: -.34 - (.62 + .3 * w) * c - up * .35, k: .22 + up ** .8 * (1.25 + .45 * w) + Math.max(0, c) * .18, a: .12 + Math.max(0, -Math.cos(a - .5)) * .65 - Math.max(0, c) * .25 }; }, L = leg(f), R = leg(f + Math.PI), c = Math.cos(f), s2 = Math.cos(2 * f), S = .62 + .35 * w;
@@ -174,10 +174,10 @@ export function runPose(f, w = .7, lean = 0) {
     shL: [S * c - .05, 0, .2 + .08 * w], elL: [-1.55 - .25 * -c, 0, 0], shR: [-S * c - .05, 0, -.2 - .08 * w], elR: [-1.55 - .25 * c, 0, 0], hL: HAND.fist, hR: HAND.fist };
 }
 export const humanReady = () => !!DATA;
-export function buildRikiSeat() {
+export function buildRikiSeat(make = o => new Human(o)) {
   const D = paint('#2b2f3a', '#15161e', .3), S = paint('#8f98a6', '#4b5262', .6), k = new Kit(), two = (g, m, o) => { k.add('root', g, m, o); k.add('root', g, m, { ...o, mirror: true }); };
   k.add('root', box(1.5, 2.6, .28, .08), D, { p: [0, -.35, -.62] }); k.add('root', box(1.0, .7, .26, .08), D, { p: [0, 1.15, -.72] }); k.add('root', box(1.4, .26, 1.3, .06), D, { p: [0, -1.62, .05] }); two(box(.16, .5, 1.5, .05), S, { p: [.86, -1.15, -.05] }); two(cyl(.3, .3, .55, 20), S, { p: [.95, -.5, -.3], r: [0, 0, -Math.PI / 2] }); two(cyl(.06, .06, .8, 12), D, { p: [.38, -1.35, 1.02] }); k.bake();
-  const h = new Human({ outfit: 'suit', helmet: true, scarf: true, neck: 0 }), s = .6; h.tails.forEach(q => q.mesh.visible = false); h.root.scale.setScalar(s); h.root.position.set(0, -7.15 * s, .05); h.wind.set(0, 0, 0); h.rig.idle = 0; h.rig.set(HPOSE.seat); k.root.add(h.root); k.root.updateMatrixWorld(true); h.refresh(true);
+  const h = make({ outfit: 'suit', helmet: true, scarf: true, neck: 0 }), s = .6; h.tails.forEach(q => q.mesh.visible = false); h.root.scale.setScalar(s); h.root.position.set(0, -7.15 * s, .05); h.wind.set(0, 0, 0); h.rig.idle = 0; h.rig.set(HPOSE.seat); k.root.add(h.root); k.root.updateMatrixWorld(true); h.refresh(true);
   // looking about: only head bones move, and only when asked
   // legs run forward into the nose in flight and hang down once the seat has turned
   let la = 9; const legs = a => { if (Math.abs(a - la) < .09 && a > 0 && a < 1 || a === la) return; la = a; const q = .3 + .95 * a, h0 = -1.5 + .08 * a; h.rig.set({ ...HPOSE.seat, hipL: [h0, .06, .16 + .04 * a], hipR: [h0, -.06, -.16 - .04 * a], knL: [q, 0, 0], knR: [q, 0, 0] }); }; legs(0);

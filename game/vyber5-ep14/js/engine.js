@@ -332,6 +332,7 @@ export class Engine {
   pass(mat, rt) { this.quad.material = mat; this.r.setRenderTarget(rt); this.r.render(this.qs, this.qc); }
   addShake(a) { this.shake = Math.min(1.6, this.shake + a); }
   render(dt) {
+    this.before?.forEach(f => f(this.cam)); // what depends on where it is seen from
     const r = this.r; this.t += dt; G.uTime.value = this.t; G.uTime12.value = Math.floor(this.t * 12) / 12; r.info.reset();
     // camera shake (post-transform so callers can own the camera)
     this.shake *= Math.exp(-dt * 5.5);

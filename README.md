@@ -5,7 +5,7 @@ Episode 14: *City in Flames! Unleash the Star Blade!*
 
 ![Vyber 5 holds its barrier against Gildora's Hell-Core Blaster](screenshot.jpg)
 
-Riki sprints for the launch chute, changes into his suit in mid-air, drops into the jet, fires it up switch by switch, escapes through a tunnel under the lake, dives nose first into the head of the giant robot and takes on the mechabeast Gildora, with Nagisa in the Swallow and Goro in the Drill. It lasts about six minutes and runs in the browser.
+Takeshi sprints for the launch chute, changes into his suit in mid-air, drops into the jet, fires it up switch by switch, escapes through a tunnel under the lake, dives nose first into the head of the giant robot and takes on the mechabeast Gildora, with Nagisa in the Swallow and Goro in the Drill. It lasts about six minutes and runs in the browser.
 
 ## Play
 

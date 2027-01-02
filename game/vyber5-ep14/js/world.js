@@ -136,7 +136,7 @@ export function buildDeck(P0) {
   k.bake({ side: THREE.DoubleSide }); k.emis(0, 0, 1, 1.2); g.add(k.root); g.position.copy(P0).add(v3(0, -R, 0)); return { g, k };
 }
 export const BAR = { y: 3.42, z: 1.1, x: .52 };
-// launch silo: the shaft Riki falls through
+// launch silo: the shaft Takeshi falls through
 export function buildSilo() {
   const g = new THREE.Group(), { R, H, top } = SILO, y0 = 15, NS = 48, NY = Math.round((top - y0) / 2), P = [], N = [], U = [], I = [], hy = H + DECK.R;
   const tex = canvasTex(1024, 1024, (c, w, h) => { const q = mulberry(9); c.fillStyle = '#39457f'; c.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { c.fillStyle = ['#5866a8', '#6170b4', '#4f5c9c', '#5563a6'][q() * 4 | 0]; c.fillRect(i * 128 + 4, j * 128 + 4, 120, 120); c.fillStyle = 'rgba(215,228,255,.32)'; c.fillRect(i * 128 + 4, j * 128 + 4, 120, 6); c.fillStyle = 'rgba(25,30,80,.55)'; const v = q(); if (v > .7) for (let k = 0; k < 5; k++) c.fillRect(i * 128 + 24, j * 128 + 26 + k * 17, 80, 7); else if (v > .5) { c.fillRect(i * 128 + 34, j * 128 + 34, 60, 60); c.fillStyle = q() > .5 ? '#8fe6ff' : '#ffc45a'; c.fillRect(i * 128 + 42, j * 128 + 42, 44, 44); } } for (const x of [0, 4]) { c.fillStyle = '#141a48'; c.fillRect(x * 128 - 14, 0, 28, h); c.fillStyle = '#d99a28'; c.fillRect(x * 128 - 9, 0, 18, h); c.fillStyle = 'rgba(255,240,210,.55)'; c.fillRect(x * 128 - 7, 0, 5, h); } });

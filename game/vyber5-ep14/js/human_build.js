@@ -1,4 +1,4 @@
-// Sculpts Riki (see art/characters/hero_riki_v4.png) as signed distance fields, meshes them, paints the costume with
+// Sculpts Takeshi (see art/characters/hero_riki_v4.png) as signed distance fields, meshes them, paints the costume with
 // crisp edges and binds everything to a skeleton. Runs only in the build page (human.html?bake); the game loads the result.
 // Units: 10 = height with hair. Feet y 0, chin 8.39, face +Z, his left arm +X. 138 px of the sheet (at 2x) = 1 unit.
 const PI = Math.PI, H = Math.hypot, mn = Math.min, mx = Math.max, ab = Math.abs, cl = (v, a = 0, b = 1) => mn(b, mx(a, v)), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, v) => { const t = cl((v - a) / (b - a)); return t * t * (3 - 2 * t); };

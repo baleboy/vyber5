@@ -1,5 +1,5 @@
 // Act 1b: the scramble, one unbroken take. Run-up -> grips -> chute -> leap -> change in mid-air -> skydive -> into the Hawk's seat.
-// Riki is one body all the way: a point (his hips), an attitude and a size. Each stage only moves that body; the camera is a chain of shots that melt into each other.
+// Takeshi is one body all the way: a point (his hips), an attitude and a size. Each stage only moves that body; the camera is a chain of shots that melt into each other.
 import { THREE, G, v3, clamp, lerp, smooth, ease, mulberry } from './engine.js';
 import * as W from './world.js';
 const SY = W.SILO.H;

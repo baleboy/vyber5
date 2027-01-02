@@ -39,14 +39,14 @@ export async function base(X) {
     bg.show('Bnagisa', .2); await ui.say('nagisa', 'Doctor! A Demon-Star Beast has broken into the city!', 'o1', { nf: true, jp: '博士！魔星獣が市街地に侵入しました！' });
     bg.show('Bprof', -.2); await ui.say('prof', "And Goro?! Where the blazes is Goro?!", 'p4', { nf: true, jp: 'ゴローは！ゴローはどうした！' });
     bg.show('Bnagisa', .2); await ui.say('nagisa', "No answer. You know him, Doctor. That man doesn't take orders.", 'o9', { nf: true, jp: '応答なし。博士、あの人は命令なんか聞きませんよ。' });
-    bg.show('Bprof', -.2); await ui.say('prof', 'Riki, my boy! Launch Vyber 5!', 'p1', { nf: true, jp: 'リキくん！バイバー・ファイブ、発進じゃ！' });
+    bg.show('Bprof', -.2); await ui.say('prof', 'Takeshi, my boy! Launch Vyber 5!', 'p1', { nf: true, jp: 'タケシくん！バイバー・ファイブ、発進じゃ！' });
     A.unloop('alarm', .5); A.music('launch', { fade: .05 }); bg.show('Briki', .1); X.flash('#fff', .5, .2); await ui.say('riki', 'You got it! Leave it to me, Doctor!', 'h1', { nf: true, jp: 'おう！まかせてくれ、博士！' });
     bg.show('Bnagisa', .2); await ui.say('nagisa', "I'll take the Swallow up! I've got your back!", 'o8', { nf: true, jp: 'スワローで出るわ！援護はまかせて！' }); al(); bg.off();
   });
 }
 
 // ======================= SHARED BY THE SCRAMBLE AND THE IGNITION =======================
-// where the Hawk stands, how big it is, and how big Riki has to be to fit its seat
+// where the Hawk stands, how big it is, and how big Takeshi has to be to fit its seat
 export const SEAT = { JS: 3.4, y: 1.8, z: .745, PS: .098 * .6 * 3.4, reset(H) { H.b.clampL.position.set(3.6, H.b.clampL.position.y, -1.75); H.b.clampR.position.set(-3.6, H.b.clampR.position.y, -1.75); H.b.doorL.position.x = H.b.doorR.position.x = 0; H.b.cradle.position.z = 0; } };
 // the catapult: where the track ends
 export const TRACK = { end: 98 };
@@ -69,7 +69,7 @@ export async function flight(X) {
     });
     A.unloop('wind', .6); X.root.remove(F.g); j.root.visible = true; z = Math.max(z, FZ + 74 * (TP + 1.5 - T0)); ui.launchHud('ホークバイバー発進', 'Stage 3 · Intercept the saucers'); ui.setSync(X.sync);
   }
-  ui.say('nagisa', 'Riki! Enemy saucers dead ahead!', 'o2', { jp: 'リキ！前方に敵円盤！', radio: true, min: 1.6 }).then(() => X.skipping || ui.say('pilot', 'Out of my way!', 'h6', { jp: 'じゃまだ！どけえっ！', radio: true, min: 1 })).then(() => X.skipping || t > D || ui.say('nagp', `Swallow Vyber, joining up! Here, Riki — catch!`, 'o10', { jp: 'スワローバイバー、合流！受け取って、リキ！', radio: true, min: 1.6 })).then(() => k.until(() => t > 10.0 || X.skipping)).then(() => X.skipping || ui.say('nagp', 'A whole squadron! Catch this, Riki!', '', { jp: '大編隊よ！リキ、これを受け取って！', radio: true, min: 1, hold: 0 })).then(() => k.until(() => strike === 2 || t > D - 2 || X.skipping)).then(() => X.skipping || strike !== 2 || ui.say('nagp', 'All of them are mine! Swallow Strike!', 'o11', { jp: 'まとめていただき！スワローストライク！', radio: true, min: 1, hold: 0 })); ui.hint('<b>ARROWS</b> FLY &nbsp; <b>SPACE</b> PHOTON VULCAN', true); k.wait(4.5).then(() => ui.hint());
+  ui.say('nagisa', 'Takeshi! Enemy saucers dead ahead!', 'o2', { jp: 'タケシ！前方に敵円盤！', radio: true, min: 1.6 }).then(() => X.skipping || ui.say('pilot', 'Out of my way!', 'h6', { jp: 'じゃまだ！どけえっ！', radio: true, min: 1 })).then(() => X.skipping || t > D || ui.say('nagp', `Swallow Vyber, joining up! Here, Takeshi — catch!`, 'o10', { jp: 'スワローバイバー、合流！受け取って、タケシ！', radio: true, min: 1.6 })).then(() => k.until(() => t > 10.0 || X.skipping)).then(() => X.skipping || ui.say('nagp', 'A whole squadron! Catch this, Takeshi!', '', { jp: '大編隊よ！タケシ、これを受け取って！', radio: true, min: 1, hold: 0 })).then(() => k.until(() => strike === 2 || t > D - 2 || X.skipping)).then(() => X.skipping || strike !== 2 || ui.say('nagp', 'All of them are mine! Swallow Strike!', 'o11', { jp: 'まとめていただき！スワローストライク！', radio: true, min: 1, hold: 0 })); ui.hint('<b>ARROWS</b> FLY &nbsp; <b>SPACE</b> PHOTON VULCAN', true); k.wait(4.5).then(() => ui.hint());
   const foes = [], shots = [], balls = []; const plan = [[.3, 'v', 3], [3.4, 'l', 4], [6.6, 'c', 5], [8.8, 'v', 4], [9.9, 's', 16]]; let total = 3; plan.forEach(p => total += p[2]);
   // her supplies: what, and when she throws it
   const drops = [[3.9, 'triple'], [7.0, 'shield'], [9.6, 'strike']], BR = barrier(fx); let cap = null, triple = false, shield = 0, strike = 0, fin = 0, lk = null; const D = 16; let pi = 0; X.saucers ??= []; const mkF = () => { const f = X.saucers.find(s => !s.used) ?? (() => { const s = buildSaucer(); X.saucers.push(s); return s; })(); f.used = true; f.root.visible = true; X.root.add(f.root); f.root.scale.setScalar(1.9); f.kit.each(u => u.uTintC.value.setRGB(1.5, 1.3, 1.5)); return f; }; X.saucers.forEach(s => s.used = false);
@@ -112,10 +112,10 @@ export async function flight(X) {
   function hit(p) { if (shield > 0) { shield--; inv = .01; shield ? BR.hit() : BR.down(); e.addShake(.4); A.sfx('clang', .8, 1.4); fx.ring(p.clone(), 5, '#9af0ff', .35, { flat: false }); fx.sparks(p.clone(), 10, '#bff6ff', 22, .4, 1.6); return; } hurt = .7; inv = 1.4; e.addShake(1); A.sfx('hit'); A.sfx('boom_s', .7); fx.explosion(p.clone(), 1.8, { dur: .5 }); X.sync = Math.max(0, X.sync - .02); ui.setSync(X.sync); X.flash('#ff4020', .35, .25); }
   k.scale = 1; salvo?.end(); X.strike = strike; X.skipHit(); sight.off(); X.ask = null; X.caught = got; BR.end(); if (cap) { X.root.remove(cap.m.root); cap = null; } j.root.visible = true; X.sl.set(0); cam.roll = 0; ui.hint(); foes.forEach(f => f.f.root.visible = false); balls.forEach(b => b.m.parent?.remove(b.m)); shots.forEach(s => s.m.parent?.remove(s.m)); X.kills = kills; j.root.rotation.set(0, 0, 0);
   // Nagisa stays with the stragglers; he peels away. The valley keeps rushing by: everything is placed relative to z, which never stops.
-  // One move: the camera slides past Nagisa, looks back at the two of them, then follows Riki up and over.
+  // One move: the camera slides past Nagisa, looks back at the two of them, then follows Takeshi up and over.
   if (!X.skipping) {
     const n0 = N.root.position, two = nz.on, nx = two ? n0.x - mid(n0.z) : px, ny = two ? n0.y : py, nd = two ? n0.z - z : 12, s0 = nx > px ? -1 : 1, L0 = G.uLight.value.clone(), L1 = v3(s0 * .5, .75, .6).normalize(), at = (x, y, d) => v3(mid(z + d) + x, y, z + d), rx = lerp(nx + s0 * 8, nx * .4 + s0 * 8, .5);
-    const cpA = [px * .72, py * .8 + 4.6, -9.5], clA = [px * .82, py * .88 + 1.6, 28], cpB = [nx + s0 * 4.2, ny + 1.5, nd + 9], clB = [nx + s0 * 2.4, ny - 1.0, nd - 6]; let u = 0, up = -1, told = false, fd = null; const w = two ? ui.say('nagp', 'The sky is clear! Go, Riki!', 'o12', { jp: '空は片づいた！行って、リキ！', radio: true, min: 1 }) : k.wait(.2); w.then(() => { told = true; });
+    const cpA = [px * .72, py * .8 + 4.6, -9.5], clA = [px * .82, py * .88 + 1.6, 28], cpB = [nx + s0 * 4.2, ny + 1.5, nd + 9], clB = [nx + s0 * 2.4, ny - 1.0, nd - 6]; let u = 0, up = -1, told = false, fd = null; const w = two ? ui.say('nagp', 'The sky is clear! Go, Takeshi!', 'o12', { jp: '空は片づいた！行って、タケシ！', radio: true, min: 1 }) : k.wait(.2); w.then(() => { told = true; });
     await k.until(() => up > 1.36 || X.skipping, (_, __, dt) => {
       u += dt; z += 74 * dt; if (up < 0 && (two ? u > 2.7 && (told || u > 4) : u > .3)) { up = 0; A.sfx('whoosh', 1, .9); A.sfx('jet', .8, 1.2); } if (up >= 0) up += dt; if (up > 1.1 && !fd) fd = X.fade(1, .22);
       const q = two ? ease.io(clamp(u / 1.25)) : 0, c = clamp(up / 1.35), c2 = c * c, hd = Math.atan2(mid(z + 6) - mid(z), 6), bank = Math.atan2(mid(z + 14) - 2 * mid(z) + mid(z - 14), 14) * -1.4;

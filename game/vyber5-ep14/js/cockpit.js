@@ -1,4 +1,4 @@
-// The inside of the Hawk: consoles that work, and Riki's gloves on them. Everything here is measured in the space of his seat (x to his left, y up, z to the nose);
+// The inside of the Hawk: consoles that work, and Takeshi's gloves on them. Everything here is measured in the space of his seat (x to his left, y up, z to the nose);
 // one unit is about a third of a metre of the full-size jet.
 import { THREE, v3, lerp } from './engine.js';
 import { Kit, paint, plate, box, cyl, ball } from './geo.js';

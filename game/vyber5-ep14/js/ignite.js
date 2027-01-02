@@ -1,4 +1,4 @@
-// The ignition and the way out: Riki's hands on the switches, the catapult, and the long run out of the base.
+// The ignition and the way out: Takeshi's hands on the switches, the catapult, and the long run out of the base.
 import { THREE, v3, clamp, lerp, smooth, ease, mulberry } from './engine.js';
 import * as W from './world.js';
 import { PAL } from './vyber.js';

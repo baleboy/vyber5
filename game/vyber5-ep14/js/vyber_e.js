@@ -1,5 +1,6 @@
 // VYBER 5, design "E" (see art/robot/vyber_E2.png): head with a docking slot, and the Hawk that fills it.
 // Units match vyber.js: the head sits on the 'neck' bone, face towards +Z. The jet flies nose +Z.
+import { DrawnRiki } from './drawn.js';
 import { humanReady, buildRikiSeat } from './human.js';
 import { THREE, fxMaterial } from './engine.js';
 import { Loft, loft, panel, plate, cyl, ball, box, horn, Kit, paint } from './geo.js';
@@ -138,12 +139,12 @@ export function buildJetE() {
   const gg = loft([[-.03, .04, .04], [.02, .13, .15], [.11, .178, .215], [.23, .186, .228], [.33, .165, .2], [.42, .1, .125], [.47, .012, .012]], { seg: 36 }); gg.rotateX(PI / 2);
   J.glass = new THREE.Mesh(gg, fxMaterial(`in vec3 vN; in vec3 vP; void main(){ vec3 V=normalize(cameraPosition-vW), N=normalize(vN); float f=1.-abs(dot(N,V)); float s=vP.x*.75+vP.z*.6; float st=step(.0,s)*step(s,.045)+step(.075,s)*step(s,.092); st*=step(.02,vP.y); float e=smoothstep(.62,.9,f); vec3 c=mix(vec3(.55,.82,.95),vec3(.9,.98,1.),st); c=mix(c,vec3(.16,.3,.45),e*.6); o=vec4(c,max(.13+.45*e,st*.5)); }`, {}, { add: false, vert: `out vec2 vUv; out vec3 vW; out vec3 vN; out vec3 vP; void main(){ vUv=uv; vP=position; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*w; }` }));
   J.glass.material.side = THREE.FrontSide; J.glass.matrixAutoUpdate = false; J.glass.renderOrder = 2; J.glass.frustumCulled = false; gg.computeBoundingBox(); const HB = gg.boundingBox, HG = new THREE.Vector3(0, HB.min.y, HB.min.z), HM = new THREE.Matrix4(), HT = new THREE.Matrix4(); J.open = 0; /* canopy hinged at its rear edge: 0 shut, 1 up */ J.sync = () => { J.glass.matrix.copy(b.body.matrixWorld); if (J.open > 0) J.glass.matrix.multiply(HT.makeTranslation(HG)).multiply(HM.makeRotationX(-J.open * 1.05)).multiply(HT.makeTranslation(-HG.x, -HG.y, -HG.z)); };
-  J.pilot = humanReady() ? buildRikiSeat() : buildRikiE(); J.visor = J.pilot.visor; b.body.add(J.pilot.root); J.pilot.root.position.set(0, .0, .215); J.pilot.root.scale.setScalar(.098);
+  J.pilot = humanReady() ? buildRikiSeat(o => new DrawnRiki(o)) : buildRikiE(); J.visor = J.pilot.visor; b.body.add(J.pilot.root); J.pilot.root.position.set(0, .0, .215); J.pilot.root.scale.setScalar(.098);
   J.crest = a => { b.fin.rotation.x = rad(72) * (1 - a); }; J.engines = a => { b.nac.position.z = .1 * a; }; J.seat = a => { J.pilot.root.rotation.x = -PI / 2 * a; J.pilot.legs?.(a); };
   J.burn = a => k.emis(undefined, undefined, undefined, a); J.crest(0); J.engines(0); J.seat(0); return J;
 }
 
-// ---------- Riki in his seat (1 unit = a tenth of the jet's), turning about his chest ----------
+// ---------- Takeshi in his seat (1 unit = a tenth of the jet's), turning about his chest ----------
 export function buildRikiE() {
   const k = new Kit(), add = (g, m, o) => k.add('root', g, m, o), two = (g, m, o = {}) => { add(g, m, o); add(g, m, { ...o, mirror: true }); }, tube = (pts, r0, r1) => horn(pts, r0, r1, { n: 8, seg: 14 });
   // seat on its side pivots

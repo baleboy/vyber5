@@ -1,6 +1,6 @@
 // Riki as one continuous figure: skinned on the CPU once per drawing (12 a second), fingers, hair and scarf included.
 // The geometry comes from human_build.js through tools/bake_human.mjs.
-import { THREE, celMaterial, fxMaterial, ease, clamp } from './engine.js';
+import { THREE, celMaterial, fxMaterial, ease, clamp, smooth } from './engine.js';
 import { paint, Kit, box, cyl } from './geo.js';
 import { Rig, JOINTS } from './rig.js';
 
@@ -88,14 +88,25 @@ class Tail {
     this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = true; }
 }
 
+// ---------- the neck: bare skin between collar and jaw, its foot on the neck bone, its top inside the head; the jaw's shadow is painted on ----------
+let THROAT = null;
+function throat() {
+  if (THROAT) return THROAT; const nb = Object.keys(DATA.bones), A = 40, R = 40, h = DATA.bones.head, n = (A + 1) * R, P = new Int16Array(n * 3), N = new Int16Array(n * 3), X = new Uint8Array(n * 4), Y = new Uint8Array(n * 4), M = new Uint8Array(n), I = [], a0 = nb.indexOf('neck'), a1 = nb.indexOf('head');
+  for (let i = 0; i < R; i++) for (let j = 0; j <= A; j++) { const u = Math.min(1, i / (R - 2)), a = j / A * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = (i * (A + 1) + j), y = h[2] - .42 + u * .78, r = .30 - .025 * Math.sin(u * 3.1) + .03 * (1 - u) ** 2, cord = .018 * Math.exp(-(((Math.abs(s) - .62 + u * .3) / .12) ** 2)) * (c > 0 ? 1 : 0); // two cords run from behind the ears to the throat
+    const q = [(r + cord) * s * 1.02, y, h[3] - .12 + u * .08 + (r + cord) * c * .98]; for (let e = 0; e < 3; e++) { P[k * 3 + e] = Math.round(q[e] * 3000); N[k * 3 + e] = Math.round([s, 0, c][e] * 32767); } const w = Math.round(smooth((u - .3) / .55) * 255); X.set([a0, a1, 0, 0], k * 4); Y.set([255 - w, w, 0, 0], k * 4); M[k] = u > .60 - .05 * c ? 1 : 0; }
+  for (let i = 0; i < R - 1; i++) for (let j = 0; j < A; j++) { const a = i * (A + 1) + j, b = a + A + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
+  return THROAT = { group: 'neck', nv: n, ni: I.length, paints: ['base', 'skinD@base'], P, N, X, Y, M, I: new Uint32Array(I) };
+}
+
 export class Human {
-  constructor({ outfit = 'suit', helmet = false, scarf = true, fog } = {}) {
+  constructor({ outfit = 'suit', helmet = false, scarf = true, neck = .09, fog } = {}) {
     if (!DATA) throw new Error('call loadHuman() first'); this.root = new THREE.Group(); this.b = { root: this.root }; this.bind = {}; this.wind = new THREE.Vector3(-3, .4, -5); this.parts = []; this.names = Object.keys(DATA.bones);
-    const Q = {}; for (const [n, [pr, x, y, z, r = 0]] of Object.entries(DATA.bones)) { const g = new THREE.Group(); g.name = n; const w = this.bind[n] = new THREE.Vector3(x, y, z); Q[n] = r; if (pr) g.position.copy(w).sub(this.bind[pr]).applyAxisAngle(new THREE.Vector3(0, 0, 1), -Q[pr]); else g.position.copy(w); g.userData.rest = g.position.clone(); (this.b[pr] ?? this.root).add(g); this.b[n] = g; }
+    const Q = {}; for (const [n, [pr, x, y, z, r = 0]] of Object.entries(DATA.bones)) { const g = new THREE.Group(); g.name = n; const w = this.bind[n] = new THREE.Vector3(x, y, z); Q[n] = r; if (pr) g.position.copy(w).sub(this.bind[pr]).applyAxisAngle(new THREE.Vector3(0, 0, 1), -Q[pr]); else g.position.copy(w); if (n === 'head') g.position.y += neck; g.userData.rest = g.position.clone(); (this.b[pr] ?? this.root).add(g); this.b[n] = g; }
     this.inv = this.names.map(n => new THREE.Matrix4().makeRotationZ(Q[n]).setPosition(this.bind[n]).invert()); this.rotZ = Q;
     this.len = { thigh: this.bind.knL.distanceTo(this.bind.hipL), shin: this.bind.anL.distanceTo(this.bind.knL), ankle: this.bind.anL.y, upper: this.bind.elL.distanceTo(this.bind.shL), fore: this.bind.wrL.distanceTo(this.bind.elL) };
     const mk = o => { const m = celMaterial({ fog, thr: .1, hi: .6, ...o }); m.uniforms.uIdOff.value = 0; return m; }; this.mat = mk({}); this.matD = mk({ side: THREE.DoubleSide }); this.mats = [this.mat, this.matD]; this.kit = { root: this.root, bones: this.b, mats: this.mats, each: f => this.mats.forEach(m => f(m.uniforms)), emis: (...v) => this.mats.forEach(m => { const e = m.uniforms.uEmis.value; e.set(v[0] ?? e.x, v[1] ?? e.y, v[2] ?? e.z, v[3] ?? e.w); }) };
     for (const p of DATA.parts) if ([outfit, 'head', 'headOpen', 'hairTop', 'hairSide', 'hairLow', ...(scarf ? ['wrap'] : []), 'helmet', 'carried'].includes(p.group)) this.part(p);
+    if (neck) this.part(throat());
     { const p = DATA.parts.find(p => p.group === 'visor'), P = new Float32Array(p.nv * 3), N = new Float32Array(p.nv * 3), c = this.bind.head; for (let i = 0; i < p.nv; i++) for (let j = 0; j < 3; j++) { P[i * 3 + j] = p.P[i * 3 + j] / 3000 - c.getComponent(j); N[i * 3 + j] = p.N[i * 3 + j] / 32767; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(new THREE.BufferAttribute(p.I, 1)); // glass: painted over the finished frame, and only in frames where the head itself was drawn
       const m = fxMaterial(`uniform float uA; in vec3 vL; void main(){ if(uA<.5||!gl_FrontFacing) discard; float b=step(.0,sin(vL.x*7.+vL.y*9.+1.2))*step(.9,sin(vL.x*3.1+vL.y*4.+.35)); float e=smoothstep(.40,.47,abs(vL.x)); vec3 c=mix(vec3(.93,.52,.08),vec3(.62,.26,.05),e); o=vec4(mix(c,vec3(1.,.93,.7),b*.8),mix(.62,.8,e)); }`, { uA: { value: 0 } }, { add: false, vert: `out vec3 vL; void main(){ vL=position; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }` }); m.fragmentShader = m.fragmentShader.replace('in vec2 vUv; in vec3 vW;', ''); const v = this.visor = new THREE.Mesh(g, m); v.matrixAutoUpdate = v.matrixWorldAutoUpdate = false; v.frustumCulled = false; v.userData.on = false; v.onAfterRender = () => { m.uniforms.uA.value = 0; }; for (const q of this.parts) if (q.group === 'head' || q.group === 'headOpen') q.mesh.onBeforeRender = () => { if (v.userData.on) { m.uniforms.uA.value = 1; v.matrixWorld.copy(this.b.head.matrixWorld); } }; }
     this.tails = scarf ? [new Tail(this, { at: [-.34, 8.14, -.46], dir: [-.55, .05, -.83], len: 3.7, w: .33, seed: 0 }), new Tail(this, { at: [-.22, 8.04, -.5], dir: [-.3, -.35, -.88], len: 3.0, w: .3, seed: 1.7 })] : [];
@@ -166,18 +177,9 @@ export const humanReady = () => !!DATA;
 export function buildRikiSeat() {
   const D = paint('#2b2f3a', '#15161e', .3), S = paint('#8f98a6', '#4b5262', .6), k = new Kit(), two = (g, m, o) => { k.add('root', g, m, o); k.add('root', g, m, { ...o, mirror: true }); };
   k.add('root', box(1.5, 2.6, .28, .08), D, { p: [0, -.35, -.62] }); k.add('root', box(1.0, .7, .26, .08), D, { p: [0, 1.15, -.72] }); k.add('root', box(1.4, .26, 1.3, .06), D, { p: [0, -1.62, .05] }); two(box(.16, .5, 1.5, .05), S, { p: [.86, -1.15, -.05] }); two(cyl(.3, .3, .55, 20), S, { p: [.95, -.5, -.3], r: [0, 0, -Math.PI / 2] }); two(cyl(.06, .06, .8, 12), D, { p: [.38, -1.35, 1.02] }); k.bake();
-  const h = new Human({ outfit: 'suit', helmet: true, scarf: true }), s = .6; h.tails.forEach(q => q.mesh.visible = false); h.root.scale.setScalar(s); h.root.position.set(0, -7.15 * s, .05); h.wind.set(0, 0, 0); h.rig.idle = 0; h.rig.set(HPOSE.seat); k.root.add(h.root); k.root.updateMatrixWorld(true); h.refresh(true);
+  const h = new Human({ outfit: 'suit', helmet: true, scarf: true, neck: 0 }), s = .6; h.tails.forEach(q => q.mesh.visible = false); h.root.scale.setScalar(s); h.root.position.set(0, -7.15 * s, .05); h.wind.set(0, 0, 0); h.rig.idle = 0; h.rig.set(HPOSE.seat); k.root.add(h.root); k.root.updateMatrixWorld(true); h.refresh(true);
   // looking about: only head bones move, and only when asked
   // legs run forward into the nose in flight and hang down once the seat has turned
   let la = 9; const legs = a => { if (Math.abs(a - la) < .09 && a > 0 && a < 1 || a === la) return; la = a; const q = .3 + .95 * a, h0 = -1.5 + .08 * a; h.rig.set({ ...HPOSE.seat, hipL: [h0, .06, .16 + .04 * a], hipR: [h0, -.06, -.16 - .04 * a], knL: [q, 0, 0], knR: [q, 0, 0] }); }; legs(0);
   return { legs, kit: { root: k.root, mats: [...k.mats, ...h.mats], each: f => { k.each(f); h.kit.each(f); }, emis: () => { } }, root: k.root, h, visor: h.visor };
-}
-
-// ---------- background people: a few poses of the same sculpted figure, frozen and repainted, so a crowd costs no skinning ----------
-// fewer triangles for figures that stay small: corners that share a cell and a paint become one
-function thin(g, I, cell) { const P = g.attributes.position.array, N = g.attributes.normal.array, F = g.attributes.aInfo.array, m = new Map(), R = new Uint32Array(P.length / 3), out = []; for (let i = 0; i < R.length; i++) { const k = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]].map(v => Math.round(v / cell)).join() + '|' + F[i * 4].toFixed(2) + '|' + (N[i * 3] > 0 ? 1 : 0) + (N[i * 3 + 2] > 0 ? 1 : 0); if (!m.has(k)) m.set(k, i); R[i] = m.get(k); } for (let i = 0; i < I.length; i += 3) { const a = R[I[i]], b = R[I[i + 1]], c = R[I[i + 2]]; if (a !== b && b !== c && a !== c) out.push(a, b, c); } return out; }
-export function freezeHuman(poses, { outfit = 'civ', paint: pc = c => c, cell = .11 } = {}) {
-  const h = new Human({ outfit, scarf: false }), out = []; h.rig.idle = 0; const cols = new Map();
-  for (const pose of poses) { h.rig.set(pose); h.root.updateMatrixWorld(true); h.refresh(true); h.settle(8); out.push(h.parts.filter(q => q.mesh.visible).map(q => { const s = q.mesh.geometry, g = new THREE.BufferGeometry(); if (!cols.has(q)) { const f = n => { const a = s.attributes[n].array.slice(), c = new THREE.Color(); for (let i = 0; i < a.length; i += 3) { c.setRGB(a[i], a[i + 1], a[i + 2]); pc(c, q.group); a[i] = c.r; a[i + 1] = c.g; a[i + 2] = c.b; } return new THREE.BufferAttribute(a, 3); }; cols.set(q, [f('color'), f('aShade')]); } const [c0, c1] = cols.get(q); g.setAttribute('position', s.attributes.position.clone()); g.setAttribute('normal', s.attributes.normal.clone()); g.setAttribute('color', c0); g.setAttribute('aShade', c1); g.setAttribute('aInfo', s.attributes.aInfo); g.setIndex(thin(g, s.index.array, cell)); return g; })); }
-  return { mat: h.mat, poses: out, make() { const r = new THREE.Group(), fr = out.map(gs => { const f = new THREE.Group(); gs.forEach(g => { const m = new THREE.Mesh(g, h.mat); m.layers.enable(1); f.add(m); }); f.visible = false; r.add(f); return f; }); fr[0].visible = true; return { root: r, show: i => fr.forEach((f, j) => { f.visible = j === i; }) }; } };
 }

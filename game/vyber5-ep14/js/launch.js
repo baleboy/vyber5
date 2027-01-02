@@ -3,7 +3,6 @@ import { THREE, G, v3, clamp, lerp, smooth, ease, fxMaterial } from './engine.js
 import * as W from './world.js';
 import { buildSaucer } from './enemy.js';
 import { makeVyber, makeHawk, makeBeast, makeSwallow, burners, VP, EP, HPOSE, mix } from './cast.js';
-import { freezeHuman, HAND } from './human.js';
 import { dockFilm } from './dock.js';
 import { diveIn } from './dive.js';
 import { cross, corners, label, HUD } from './hud.js';
@@ -51,12 +50,6 @@ export async function base(X) {
 export const SEAT = { JS: 3.4, y: 1.8, z: .745, PS: .098 * .6 * 3.4, reset(H) { H.b.clampL.position.set(3.6, H.b.clampL.position.y, -1.75); H.b.clampR.position.set(-3.6, H.b.clampR.position.y, -1.75); H.b.doorL.position.x = H.b.doorR.position.x = 0; H.b.cradle.position.z = 0; } };
 // the catapult: where the track ends
 export const TRACK = { end: 98 };
-// the ground crew: mechanics in orange, waving him off
-export function crowd(X) {
-  const H = X.hangar; if (H.crew) return;
-    const wv = (z, e, y = 0) => ({ ...HPOSE.rest, gR: undefined, gL: undefined, waist: [0, y, .06], chest: [-.1, y, .08], neck: [-.18, y, 0], shR: [-.25, 0, -2.55 + z], elR: [-.35 + e, 0, 0], hR: HAND.open, shL: [.1, 0, .22], elL: [-.35, 0, 0], hL: HAND.relax }), fz = freezeHuman([wv(-.16, 0, .1), wv(.28, -.35, -.06), { ...HPOSE.rest, gL: undefined, shL: [-.2, 0, .3], elL: [-1.5, 0, 0], hL: HAND.grip }], { paint: (c, g) => { const q = {}; c.getHSL(q); if (/hair/.test(g)) c.setHSL(.62, .25, q.l * .35); else if (g === 'civ' && q.s > .35 && (q.h < .03 || q.h > .95)) c.setHSL(.075, .85, clamp(q.l * 1.18)); else if (g === 'civ' && q.s > .3 && q.h > .1 && q.h < .2) c.setHSL(.6, .3, q.l * .8); } });;
-  X.crewFz = fz; H.crew = [[5.6, 0, 10.5, -2.5, 1], [-5.9, 0, 8.6, 2.6, 1], [6.6, 0, -4.6, -1.9, 0], [-6.9, 0, -3.2, 1.8, 0], [10.4, 5.3, 4, -1.8, 1], [-10.4, 5.3, 9, 1.9, 1], [10.4, 5.3, 17, -2.1, 1], [-10.4, 5.3, 1.6, 1.5, 0], [-6.4, 0, 21, 2.4, 1]].map(([x, y, z, ry, w], i) => { const f = fz.make(); f.root.scale.setScalar(.2); f.root.position.set(x, y, z); f.root.rotation.y = ry; f.root.updateMatrixWorld(true); H.g.add(f.root); return { ...f, w, i }; });
-}
 
 // ======================= INTERCEPTION FLIGHT =======================
 export async function flight(X) {

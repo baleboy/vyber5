@@ -6,7 +6,7 @@ const SY = W.SILO.H;
 import { PAL } from './vyber.js';
 import { makeHawk, makeRiki, HPOSE } from './cast.js';
 import { runPose } from './human.js';
-import { crowd, SEAT } from './launch.js';
+import { SEAT } from './launch.js';
 import { Kit, torus, plate, box, paint } from './geo.js';
 import { holoRing, holoPad, unholo, trace, label, HUD } from './hud.js';
 import { A } from './audio.js';
@@ -25,8 +25,7 @@ export async function scramble(X) {
   const { k, cam, ui, fx, e } = X; X.mood('base');
   // ---- the whole route stands before he takes the first step
   const C = X.chuteSet ??= W.buildChute(), K = X.deckSet ??= W.buildDeck(C.start), S = X.siloSet ??= W.buildSilo(), H = X.hangar ??= W.buildHangar(), j = X.jet ??= makeHawk(X), civ = X.civ ??= makeRiki(X, { outfit: 'civ' }), suit = X.pilot ??= makeRiki(X, { outfit: 'suit' });
-  X.use(K.g, C.g, S.g, H.g); H.g.add(j.root); j.fly(); j.burn(0); j.root.scale.setScalar(SEAT.JS); j.root.position.set(0, SEAT.y, 0); j.root.rotation.set(0, 0, 0); j.lid = true; j.open = 1; j.pilot.root.visible = false; SEAT.reset(H); crowd(X);
-  { const cr = K.crew ??= [[-5.0, -26, 2.2, 1], [5.0, -31, -2.3, 1], [5.1, -52, -1.9, 0], [-5.0, -9, 2.5, 1]].map(([x, z, r, w], i) => { const f = X.crewFz.make(); f.root.scale.setScalar(.29); f.root.position.set(x, 0, z); f.root.rotation.y = r; K.g.add(f.root); return { ...f, w, i }; }); let t = 0; X.crewOff?.(); X.crewOff = k.every((_, q, dt) => { t += dt; for (const c of [...cr, ...H.crew]) c.show(c.w ? (Math.floor(t * 5 + c.i * .37) & 1) : 2); }); }
+  X.use(K.g, C.g, S.g, H.g); H.g.add(j.root); j.fly(); j.burn(0); j.root.scale.setScalar(SEAT.JS); j.root.position.set(0, SEAT.y, 0); j.root.rotation.set(0, 0, 0); j.lid = true; j.open = 1; j.pilot.root.visible = false; SEAT.reset(H);
   const B = { p: v3(), q: new THREE.Quaternion(), s: .3, act: civ, wind: v3(0, 0, -8) };
   for (const p of [civ, suit]) { X.root.add(p.root); X.actor(p); p.ride = true; p.lastM = null; p.rig.idle = .5; p.rig.jit = 0; p.rig.fps = 24; p.carry(false); p.helmet(false); p.mouth(0); p.root.visible = p === civ; p.root.rotation.order = 'XYZ'; p.mats.forEach(m => m.uniforms.uClip.value.set(0, 0, 0, -9999)); }
   const put = () => { const o = v3(0, HIP * B.s, 0).applyQuaternion(B.q); for (const p of [civ, suit]) { if (!p.root.visible) continue; p.root.scale.setScalar(B.s); p.root.position.copy(B.p).sub(o); p.root.quaternion.copy(B.q); p.wind.copy(B.wind); } };

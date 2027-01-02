@@ -4,7 +4,7 @@ import * as W from './world.js';
 import { PAL } from './vyber.js';
 import { makeHawk, burners } from './cast.js';
 import { HAND } from './human.js';
-import { SEAT, TRACK, crowd } from './launch.js';
+import { SEAT, TRACK } from './launch.js';
 import { buildCockpit, pilotArms, DIAL } from './cockpit.js';
 import { circle, HUD } from './hud.js';
 import { Kit, cyl, ball, box, paint, torus } from './geo.js';
@@ -23,7 +23,7 @@ function strip(ui) { const im = IMG.eyes_0, L = ui.layer((g, t, W, H, u) => { if
 // ======================= IGNITION =======================
 // One take again: from the landing the camera slips in behind him under the closing canopy, over one shoulder, then the other, and is dragged out of the door behind the jet.
 export async function ignition(X) {
-  const { k, cam, ui, fx, e } = X, on = X.seated; X.seated = false; X.mood('hangar'); const H = X.hangar ??= W.buildHangar(), S = X.siloSet ??= W.buildSilo(); X.use(H.g, S.g); const j = X.jet ??= makeHawk(X), JS = SEAT.JS; e.shadowSize = 14; e.shadowFocus.set(0, 3, 0); j.fly(); j.burn(0); j.root.scale.setScalar(JS); j.root.position.set(0, SEAT.y, 0); j.root.rotation.set(0, 0, 0); H.g.add(j.root); j.lid = true; j.open = 1; j.pilot.root.visible = true; SEAT.reset(H); crowd(X); X.ask = null;
+  const { k, cam, ui, fx, e } = X, on = X.seated; X.seated = false; X.mood('hangar'); const H = X.hangar ??= W.buildHangar(), S = X.siloSet ??= W.buildSilo(); X.use(H.g, S.g); const j = X.jet ??= makeHawk(X), JS = SEAT.JS; e.shadowSize = 14; e.shadowFocus.set(0, 3, 0); j.fly(); j.burn(0); j.root.scale.setScalar(JS); j.root.position.set(0, SEAT.y, 0); j.root.rotation.set(0, 0, 0); H.g.add(j.root); j.lid = true; j.open = 1; j.pilot.root.visible = true; SEAT.reset(H); X.ask = null;
   // outside the blast door: a rock chamber, and in its far wall the round mouth of the tunnel
   // The catapult track runs on over the ledge to its very end, where two hydraulic buffers wait. After that there is only air.
   const day = X.ledge ??= (() => {
@@ -48,7 +48,6 @@ export async function ignition(X) {
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(80, 120), W.waterMat('#2a4f86', '#7fb4e0', .06)); pool.rotation.x = -PI / 2; pool.position.set(0, -24, far - 40); g.add(pool);
     return Object.assign(g, { ram: q.bones.ram });
   })(); day.ram.position.z = 0; day.visible = false; X.root.add(day); const T = X.tunnel ??= buildTunnel(); T.g.visible = false; T.lamp.count = 0; T.lake.visible = false; X.root.add(T.g); const fl = burners(X, j, j.b.nac, [[.175, .035, -.43], [-.175, .035, -.43]], { len: 1.0, w: .085 }); fl.set(.01);
-  X.crewOff?.(); X.crewOff = null; let crT = 0; const crew = k.every((_, t, dt) => { crT += dt; for (const c of H.crew) c.show(c.w ? (Math.floor(crT * 5 + c.i * .37) & 1) : 2); });
   // ---- the cockpit. The camera lives in the space of his seat (see cockpit.js) and stays behind him.
   const C = X.cockpit ??= buildCockpit(j), arms = pilotArms(C, j); C.g.visible = true; C.reset(); j.root.updateMatrixWorld(true); const near = e.cam.near; e.cam.near = .03; e.cam.updateProjectionMatrix();
   const loc = (x, y, z) => C.g.localToWorld(v3(x, y, z)), cs = { p: v3(), l: v3(), fov: 38, sh: 0 }; if (!on) cam.cut([-3.35, 3.2, 3.3], [0, 2.2, .75], 38); e.post.fade = on ? 0 : e.post.fade; if (!on) X.fade(0, .15);
@@ -114,6 +113,6 @@ export async function ignition(X) {
     day.ram.position.z = 0; T.g.visible = true; T.lamp.count = T.lamps; arms.look(0, 0); arms.pose(.3); if (!X.skipping) await escape(X, T, j, fl, { z: zj, v: vj * .62, y: j.root.position.y }); A.unloop('wind', .3);
   }
   armT(); arms.done(); C.g.visible = false; e.cam.near = near; e.cam.updateProjectionMatrix();
-  X.flash('#ffffff', 1, .4); if (!X.skipping) A.sfx('splash', .8, .8); cam.roll = 0; cam.up = null; T.g.visible = false; fl.kill(); crew(); X.sl.set(0); H.g.remove(j.root); j.lid = true; j.open = 0; j.pilot.root.visible = true; X.skipHit();
+  X.flash('#ffffff', 1, .4); if (!X.skipping) A.sfx('splash', .8, .8); cam.roll = 0; cam.up = null; T.g.visible = false; fl.kill(); X.sl.set(0); H.g.remove(j.root); j.lid = true; j.open = 0; j.pilot.root.visible = true; X.skipHit();
 }
 

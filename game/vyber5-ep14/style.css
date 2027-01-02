@@ -142,6 +142,7 @@ html,body{touch-action:none;-webkit-user-select:none;user-select:none;overscroll
 .ehud .st{font-size:calc(var(--u)*3)}.ehud .st b,.ehud .st i{font-size:1.25em}
 
 .stamp.trick{left:24%;top:66%;font-size:calc(var(--u)*6.4);-webkit-text-stroke-width:calc(var(--u)*1.7);color:#c9fff0}
+.stamp.trick.run{left:19%;top:42%}
 /* the name of a switch, hung on the switch itself: tapping either of them works it */
 .swt{position:absolute;transform:translate(-50%,calc(var(--u)*-15));padding:calc(var(--u)*3) calc(var(--u)*6) calc(var(--u)*18);margin-top:calc(var(--u)*-3);pointer-events:none;cursor:pointer;opacity:0;visibility:hidden}
 .swt i{display:block;font-style:normal;white-space:nowrap;font:800 calc(var(--u)*3.3)/1 Barlow;color:#fff;background:var(--ink);padding:calc(var(--u)*.9) calc(var(--u)*2.4) calc(var(--u)*.9) calc(var(--u)*.9);clip-path:polygon(2.5% 0,100% 8%,97.5% 100%,0 92%)}

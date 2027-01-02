@@ -1,4 +1,4 @@
-// Head-up projections: guide rings, lane arrows and gun sights. Thin light in the air, never an object: no ink, no body, and you see through it.
+// Head-up projections: guide rings and gun sights. Thin light in the air, never an object: no ink, no body, and you see through it.
 import { THREE, fxMaterial } from './engine.js';
 export const HUD = { cyan: '#8fe6ff', amber: '#ffd868', red: '#ff8674', green: '#8affc4', white: '#eaf8ff' };
 
@@ -16,12 +16,6 @@ export function holoRing(r, { col = HUD.cyan, a = 1, w = .035, ticks = 4, mark =
       float dz=length(vW-cameraPosition); g*=.86+.14*sin(vW.y*9.+t*20.); g*=uA*smoothstep(uNear*.35,uNear*1.5,dz); if(g<.004) discard; o=vec4(mix(uCol,vec3(1.),clamp(g-.55,0.,.6)),min(g,.8)); }`,
     { uCol: { value: new THREE.Color(col) }, uA: { value: a }, uW: { value: w }, uTk: { value: ticks }, uMark: { value: mark }, uNear: { value: near } }, { add: false }));
   q.scale.setScalar(r * 2 * PAD); return q;
-}
-// speed arrows lying on a lane: w wide (x), l long (z), running towards +z
-export function holoPad(w, l, { col = '#7dffdc', a = 1 } = {}) {
-  const g = new THREE.Group(), q = mesh(fxMaterial(`uniform vec3 uCol; uniform float uA; void main(){ vec2 p=vec2(abs(vUv.x-.5)*2.,vUv.y); float y=p.y*3.+p.x*.55-uTime*2.2, f=fract(y), aa=fwidth(y)*1.2; float c=smoothstep(.28,.28+aa,f)*(1.-smoothstep(.66,.66+aa,f))*(1.-smoothstep(.86,.9,p.x)); float e=(1.-smoothstep(.03,.05,abs(p.x-.96)));
-      float g=c*.6+e*.5+.10; g*=smoothstep(0.,.14,p.y)*(1.-smoothstep(.86,1.,p.y))*uA; if(g<.004) discard; o=vec4(uCol,g); }`, { uCol: { value: new THREE.Color(col) }, uA: { value: a } }, { add: false }));
-  q.rotation.x = -Math.PI / 2; q.rotation.z = Math.PI; q.scale.set(w, l, 1); g.add(q); g.hud = q.hud; return g;
 }
 export const unholo = m => { m.parent?.remove(m); m.traverse(o => o.material?.dispose()); };
 

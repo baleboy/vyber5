@@ -8,7 +8,8 @@ import { makeHawk, makeRiki, HPOSE } from './cast.js';
 import { runPose } from './human.js';
 import { SEAT } from './launch.js';
 import { Kit, torus, plate, box, paint } from './geo.js';
-import { holoRing, holoPad, unholo, trace, label, HUD } from './hud.js';
+import { trace, label, HUD } from './hud.js';
+import { makeNagisaSlide, nagisaAt, makeJet } from './slide.js';
 import { A } from './audio.js';
 import { AUTO, rnd } from './core.js';
 const PI = Math.PI, HIP = 5.4, XA = v3(1, 0, 0), YA = v3(0, 1, 0), ZA = v3(0, 0, 1), UP = v3(0, 1, 0);
@@ -57,7 +58,7 @@ export async function scramble(X) {
   off?.(); ui.hint(); if (over()) grab = 'miss'; ui.showGrade(grab, { perfect: 'PERFECT GRAB!!', good: 'GOT IT!', miss: '' }[grab]); gain({ perfect: .04, good: .02, miss: 0 }[grab], 1); A.unloop('alarm', .6);
 
   // ================= 2. the grips: up, swing, in =================
-  const R0 = C.R - .30; let s = 0, th = 0, vt = 0, sp = 0, boost = 0, camTh = 0; // sliding: hips a hand's breadth above the lane
+  const R0 = C.R - .30; let s = 0, th = 0, vt = 0, sp = 0, camTh = 0; // sliding: hips a hand's breadth above the lane
   const tube = (P, Q) => { const f = C.frame(s), d = f.up.clone().multiplyScalar(-Math.cos(th)).addScaledVector(f.side, Math.sin(th)), n = d.clone().negate(), sd = f.side.clone().multiplyScalar(Math.cos(th)).addScaledVector(f.up, Math.sin(th)); P.copy(f.c).addScaledVector(d, R0); Q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(sd, n, f.t)).multiply(ry(-vt * .10)).multiply(rx(SIT)).multiply(rz(vt * .06)); return f; };
   const ct = { p: v3(), l: v3(), up: v3(0, 1, 0), fov: 62 }, inTube = () => { const b = C.frame(s - 5.3), a = C.frame(s + 5), a1 = camTh; const u = b.up.clone().multiplyScalar(Math.cos(a1)).addScaledVector(b.side, -Math.sin(a1)); ct.up.copy(u); ct.p.copy(b.c).addScaledVector(u, -.36); ct.l.copy(a.c).addScaledVector(a.up, -1.15 * Math.cos(a1)).addScaledVector(a.side, 1.15 * Math.sin(a1)); ct.fov = 60 + clamp((sp - 20) / 34) * 26; return ct; };
   const P1 = v3(), Q1 = new THREE.Quaternion(), p0 = B.p.clone(), q0 = B.q.clone(), HP = v3(D0.x, fl + W.BAR.y, zBar), arm = 1.62;
@@ -72,29 +73,40 @@ export async function scramble(X) {
   await loop((t, dt) => { const q = clamp(t / drop); s += sp * dt; tube(P1, Q1); B.p.lerpVectors(p0, P1, q); B.p.y = lerp(p0.y, P1.y, q * q) + (grab === 'miss' ? Math.sin(q * PI) * .5 : 0); if (grab !== 'miss') B.p.z = P1.z = lerp(p0.z, P1.z, Math.min(1, q * 1.6)); B.q.slerpQuaternions(q0, Q1, smooth(q)); if (A.loops.wind) A.loops.wind.g.gain.value = q * .6; return q >= 1; });
   A.sfx('step', .5, 1.5); if (!over()) { fx.sparks(B.p.clone().add(v3(0, -.2, 0)), 10, '#ffd060', 6, .3, .5); e.addShake(grab === 'miss' ? .5 : .2); } if (grab === 'miss') to(HPOSE.ride, .3);
 
-  // ================= 3. the chute: rings and speed arrows, nothing in the way =================
-  const items = [], end = C.L;
-  const add = (s, th, rad, o) => { const m = o.ring ? holoRing(.56, { col: HUD.amber, mark: 1, w: .055, near: 1.2 }) : holoPad(1.5, 3.6); C.place(m, s, th, rad); fx.root.add(m); items.push({ s, th, m, ...o }); };
-  // hoops of light down the tube; the last three warn of the edge
-  const hoops = []; const hoop = (s, o) => { const m = holoRing(C.R * .97, { w: .012, near: 3, ...o }); C.place(m, s, 0, 0); fx.root.add(m); hoops.push(m); }; for (let s = 10; s < end - 30; s += 17) hoop(s, { a: .5, ticks: 8 }); for (const d of [26, 18, 10]) hoop(end - d, { col: HUD.red, a: .95, ticks: 6, w: .03 });
-  const F = q => q * end, runs = [[.12, 0, .32, 4], [.225, 1.0, -.38, 5], [.335, -1.05, .30, 5], [.445, .15, .42, 4], [.54, 1.25, -.42, 6], [.665, -1.2, .4, 5], [.775, .8, -.4, 4], [.865, -.35, .12, 4]]; let tot = 0; for (const [a, t0, dt, n] of runs) for (let i = 0; i < n; i++) { add(F(a) + i * 6.4, t0 + dt * i, C.R - .75, { ring: 1 }); tot++; }
-  for (const [a, t0] of [[.085, 0], [.19, .55], [.30, -1.1], [.41, .9], [.505, -.25], [.625, -1.0], [.74, 0], [.835, .75], [.92, 0]]) add(F(a), t0, C.R - .1, { pad: 1 });
-  tip('<b>◀</b><b>▶</b> STEER — RINGS FILL <b>LAUNCH SYNC</b>, ARROWS GIVE SPEED', true); k.wait(4.2).then(() => jump === null && !warned && ui.hint()); let jump = null, warned = false, early = null, got = 0, lq = 9; const go3 = () => (end - .9 - s) / Math.max(sp, 10), lipAt = () => { const f = C.frame(end + 3); return f.c.clone().addScaledVector(f.up, 1.2); };
+  // ================= 3. the chute: a bobsleigh run. The bends throw him outwards; the bright strip in the lane is the fast way through =================
+  const end = C.L, jets = [[322, 0], [348, -.62], [374, 0]].map(([s, d]) => makeJet(C, s, C.line(s) + d, fx)), N = X.slideNagisa ??= makeNagisaSlide(); X.root.add(N);
+  const BENDS = [[6, 42], [58, 96], [142, 218], [232, 306]]; let bn = 0, bq = 0, bt = 0; // the last bend belongs to the steam
+  let jump = null, warned = false, early = null, lq = 9, hold = 1, scr0 = 0, puff = 0, said = 0, blast = 0; const go3 = () => (end - .9 - s) / Math.max(sp, 10), lipAt = () => { const f = C.frame(end + 3); return f.c.clone().addScaledVector(f.up, 1.2); };
+  tip('<b>◀</b><b>▶</b> LEAN INTO THE BENDS — HOLD THE <b>BRIGHT STRIP</b> FOR SPEED', true); k.wait(3).then(() => jump === null && !warned && !blast && ui.hint());
+  const meter = ui.layer((g, t, w, h, u) => { if (over()) return; const c = scr0 > .3 ? HUD.red : hold > .6 ? HUD.green : HUD.white, x = w - u * 4, y = h * .165, W = u * 34, q = clamp((sp - 14) / 36); g.save(); g.font = `800 ${u * 6.4}px Barlow`; g.textAlign = 'right'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = '#14060e'; g.lineWidth = u * 1.8; const T = `${Math.round(sp * 5)} KM/H`; g.strokeText(T, x, y); g.fillStyle = c; g.fillText(T, x, y); g.fillStyle = '#14060e'; g.fillRect(x - W - u * .5, y + u * 3.7, W + u, u * 2.4); g.fillStyle = c; g.fillRect(x - W, y + u * 4.2, W * q, u * 1.4); g.restore(); });
   const lean = q => { const o = { ...HPOSE.ride }; o.hips = [0, .1 - q * .1, q * .16]; o.waist = [.12, .05 - q * .1, q * .18]; o.chest = [.10, .08 - q * .22, q * .2]; o.neck = [.22, -.1 - q * .2, -q * .34]; o.shL = [-.35 + Math.max(0, q) * .5, 0, 1.15 + q * .45]; o.shR = [.55 - Math.max(0, -q) * .8, 0, -.75 + q * .5]; o.elL = [-.55 + Math.max(0, -q) * .3, 0, 0]; o.elR = [-.35 - Math.max(0, q) * .5, 0, 0]; o.knR = [1.25 + q * .25, 0, 0]; return o; };
+  A.loop('acid', 0, 2.1);
   await loop((t, dt) => {
-    boost *= Math.exp(-dt * .42); sp = lerp(sp, 25 + boost, damp(boost > 6 ? 5 : 1.8, dt)); s += sp * dt; if (A.loops.wind) { A.loops.wind.g.gain.value = .5 + clamp(sp / 60) * .5; A.loops.wind.s.playbackRate.value = .8 + sp / 70; }
-    let ax = -X.in.ax; if (AUTO) { const n = items.find(q => !q.done && q.s > s + 1); ax = n ? clamp((n.th - th) * 4 - vt * .3, -1, 1) : 0; }
-    vt += (ax * 14 - Math.sin(th) * 2.6 - vt * 4.2) * dt; th = clamp(th + vt * dt, -1.75, 1.75); const f = tube(B.p, B.q); camTh = lerp(camTh, th * .5, damp(4, dt)); B.wind.copy(f.t).multiplyScalar(-7 - sp * .16).addScaledVector(f.up, 4.5);
-    { const q = Math.round(clamp(vt * .42, -1, 1) * 3) / 3; if (q !== lq) { lq = q; to(lean(q), .3); } }
-    if (Math.random() < dt * 24) { const p = B.p.clone().addScaledVector(f.up, -.25); fx.sparks(p, 3, boost > 8 ? '#8fffe0' : '#ffd060', 5, .25, .5); }
-    for (const q of items) { if (q.done || q.s > s + .9) continue; const d = Math.abs(q.th - th); if (q.ring && Math.abs(q.s - s) < 1.1 && d < .43) { q.done = 1; q.m.visible = false; got++; gain(.18 / tot, 1); A.sfx('ring', .7, 1 + (got % 4) * .06); fx.glint(q.m.position, 1.5, '#ffd050', .25); fx.ring(q.m.position, .9, '#e8b840', .25, { flat: false, w: .07 }); } else if (q.pad && Math.abs(q.s - s) < 2.4 && d < .46) { q.done = 1; boost = Math.min(30, boost + 13); A.sfx('rocket', .55, 1.5); A.sfx('whoosh', .8, 1.4); { const b = B.p.clone().addScaledVector(f.t, 1.6); fx.ring(b, 2.1, '#58d8c0', .3, { flat: false, w: .06 }); } fx.sparks(B.p.clone().addScaledVector(f.up, -.3), 10, '#a8ffe8', 12, .4, .9); e.addShake(.18); } else if (q.s < s - 3) q.done = 1; }
-    X.sl.set(clamp((sp - 20) / 34) * .5, 0, boost > 8 ? '#c8fff0' : '#cfe0ff');
+    // on the strip he gains speed, on the painted lane he keeps some, on the bare wall he scrapes
+    const ln = C.line(s), d = Math.abs(th - ln), q = clamp(1 - (d - .17) / .42); hold = lerp(hold, q, damp(7, dt)); scr0 = lerp(scr0, d > .62 ? clamp((d - .62) / .25) : 0, damp(10, dt)); puff = Math.max(0, puff - dt);
+    sp = lerp(sp, puff > 0 ? 20 : lerp(23, 47, hold) - scr0 * 7, damp(puff > 0 ? 4 : scr0 > .2 ? 1.6 : hold > .6 ? .62 : .8, dt)); s += sp * dt; gain(.12 * sp * dt / end * hold * (1 - scr0));
+    if (A.loops.wind) { A.loops.wind.g.gain.value = .5 + clamp(sp / 60) * .5; A.loops.wind.s.playbackRate.value = .8 + sp / 70; } if (A.loops.acid) A.loops.acid.g.gain.value = scr0 * .4;
+    let ax = -X.in.ax; if (AUTO) { let g = C.line(s + sp * .1); for (const j of jets) if (j.on && j.s > s - 1 && j.s - s < 21 && Math.abs(g - j.th) < .62) g = j.th + (j.th > .2 ? -.72 : .72); ax = clamp((g - th) * 5 - vt * .35, -1, 1); }
+    vt += (ax * 12 - Math.sin(th) * 7 - C.bend(s) * sp * sp * .21 - vt * 4.2) * dt; th += vt * dt; if (Math.abs(th) > 1.52) { th = Math.sign(th) * 1.52; vt *= -.2; } const f = tube(B.p, B.q); camTh = lerp(camTh, th * .5, damp(4, dt)); B.wind.copy(f.t).multiplyScalar(-7 - sp * .16).addScaledVector(f.up, 4.5);
+    { const q = Math.round(clamp(vt * .42 + ax * .3, -1, 1) * 3) / 3; if (q !== lq) { lq = q; to(lean(q), .3); } }
+    if (Math.random() < dt * (scr0 > .3 ? 40 : 22)) { const n = v3().copy(f.c).sub(B.p).normalize(), p = B.p.clone().addScaledVector(n, -.25); fx.sparks(p, scr0 > .3 ? 4 : 3, scr0 > .3 ? '#ff8a3c' : hold > .6 ? '#d8f0ff' : '#ffd060', scr0 > .3 ? 8 : 5, .28, scr0 > .3 ? .8 : .5); } if (scr0 > .5) e.addShake(dt * 1.5);
+    X.slide = { s, th, ln, sp, hold, scr: scr0, t, jets, ahead: C.line(s + sp * .25) };
+    // each bend is judged when he comes out of it
+    { const b = BENDS[bn]; if (b && s > b[0]) { bq += hold * (1 - scr0) * dt; bt += dt; if (s > b[1]) { const a = bq / bt; bn++; bq = bt = 0; if (a > .45 && !over()) { const top = a > .8; gain(top ? .0145 : .006, 1); ui.root.querySelectorAll('.stamp.trick').forEach(q => q.remove()); ui.stamp(top ? 'PERFECT LINE!' : 'GOOD LINE!', 'trick run'); A.sfx(top ? 'perfect' : 'ok', .5, 1.1); if (top) fx.glint(B.p.clone().addScaledVector(f.up, .5), 1.6, '#e8fbff', .3); } } } }
+    // Nagisa: in from the right, a greeting, and off to her own jet
+    { const ns = s + lerp(1.5, 4.5, smooth((s - 98) / 16)) + Math.sin(t * 1.7) * .25, [a, b] = C.sides, in0 = a.s0 - 20, out = b.s0 + 24; N.visible = ns > in0 && ns < out; if (N.visible) { const leave = smooth((ns - b.s0 + 10) / 8), nt = lerp(-1.12 + Math.sin(t * 2.3) * .05, -1.2, leave), q = nagisaAt(C, ns, nt); N.material.uniforms.uK.value = ns > b.s0 - 7 ? 1 : 0; const up = q.n.clone().lerp(ct.up, .45).normalize(); N.position.copy(q.p).addScaledVector(up, .92); N.up.copy(up); N.lookAt(ct.p); if (Math.random() < dt * 20) fx.sparks(q.p, 2, '#ffd060', 4, .25, .4); }
+      if (!said && ns > a.s0 - 9) { said = 1; A.sfx('whoosh', .7, 1.5); if (!over()) ui.chat('nagisa', 'See you up there, Takeshi!', null, { jp: '空で会いましょう、タケシ！', radio: true, min: 1.5, hold: .3 }); } if (said === 1 && ns > b.s0 + 2) { said = 2; A.sfx('whoosh', .8, 1.7); } }
+    // the base is hit: the lamps drop out, and the pipes overhead burst one after the other
+    if (!blast && s > 276) { blast = 1; A.sfx('boom_l', .9, .8); X.flash('#ffcf9a', .45, .3); e.addShake(1.1); C.lamps(.15); tip('<b>◀</b><b>▶</b> THE PIPES ARE BLOWING — SWERVE!', true); for (let i = 0; i < 5; i++) { const g = C.frame(s + 12 + i * 9); fx.dust(g.c.clone().addScaledVector(g.up, 1.7), 2, .7, '#c9cfe6', .9, 1.6); } k.wait(.12).then(() => C.lamps(1.1)); k.wait(.24).then(() => C.lamps(.25)); k.wait(.42).then(() => C.lamps(1.3)); }
+    for (const j of jets) { if (blast && !j.on && j.s - s < 40) j.burst(); j.up(dt); if (j.on && !j.hit && Math.abs(j.s - s) < .9) { if (Math.abs(j.th - th) < .40) { j.hit = true; puff = .55; vt += (th >= j.th ? 1 : -1) * 2.6; X.flash('#ffffff', .55, .35); e.addShake(.7); A.sfx('hit', .6, .8); gain(-.012); fx.dust(B.p.clone(), 5, .9, '#f2f6ff', .6, 3); } else if (!j.past) { j.past = 1; gain(.006, 1); A.sfx('whoosh', .6, 1.6); } } }
+    if (blast === 1 && s > 382) { blast = 2; if (!warned) ui.hint(); }
+    X.sl.set(clamp((sp - 20) / 30) * .5, 0, hold > .6 ? '#d8f4ff' : '#cfe0ff');
     if (s > end - 95) { S.g.visible = H.g.visible = true; fogs(clamp((s - end + 60) / 60) * .6); } if (s > 60) K.g.visible = false;
     if (!warned && go3() < 1.5) { warned = true; tip('<b>SPACE</b> — KICK OFF AT THE EDGE!'); off = prompt(lipAt, 1.3, 'JUMP!', go3); }
     if (warned && !early && (AUTO ? go3() < .015 : X.in.hit('ok')) && go3() < .7) { early = ui.grade(go3()); off(); ui.hint(); ui.showGrade(early, { perfect: 'PERFECT JUMP!!', good: 'GOOD JUMP!', miss: 'TOO EARLY!' }[early]); if (early === 'perfect') { jump = early; return true; } }
     if (s >= end - .2) { jump = early ?? 'miss'; if (!early) { off(); ui.hint(); ui.showGrade('miss', 'TOO LATE!'); } return true; }
   });
-  off?.(); ui.hint(); jump ??= 'miss'; gain({ perfect: .05, good: .025, miss: 0 }[jump], 1); items.forEach(q => unholo(q.m)); hoops.forEach(unholo); X.sl.set(0); A.unloop('wind', .5); G.uShadowOn.value = 0;
+  off?.(); ui.hint(); jump ??= 'miss'; gain({ perfect: .05, good: .025, miss: 0 }[jump], 1); meter.off(); jets.forEach(j => j.off()); N.visible = false; C.lamps(1.3); X.sl.set(0); A.unloop('wind', .5); A.unloop('acid', .2); G.uShadowOn.value = 0;
 
   // ================= 4. the leap, and the change in mid-air =================
   const pw = { perfect: 1, good: .72, miss: .42 }[jump], hgt = 2.6 + 3.2 * pw + clamp((sp - 25) / 28) * 1.4; p0.copy(B.p); q0.copy(B.q); const y0 = p0.y, x0 = p0.x, z0 = p0.z; A.sfx('whoosh', 1.1, .8); if (!over()) { fx.dust(p0.clone(), 5, 1, '#dfe8ff', .5, 3); fx.ring(p0.clone(), 3, '#ffe9a8', .4, { flat: false }); e.addShake(.3); }

@@ -1,4 +1,4 @@
-// Act 1b: the scramble, one unbroken take. Run-up -> grips -> chute -> leap -> change in mid-air -> skydive -> into the Hawk's seat.
+// Act 1b: the scramble, one unbroken take. Run-up -> grips -> rocket sled -> leap -> change in mid-air -> skydive -> into the Hawk's seat.
 // Takeshi is one body all the way: a point (his hips), an attitude and a size. Each stage only moves that body; the camera is a chain of shots that melt into each other.
 import { THREE, G, v3, clamp, lerp, smooth, ease, mulberry } from './engine.js';
 import * as W from './world.js';
@@ -9,12 +9,13 @@ import { runPose } from './human.js';
 import { SEAT } from './launch.js';
 import { Kit, torus, plate, box, paint } from './geo.js';
 import { trace, label, HUD } from './hud.js';
-import { Race, showoff, makeJet } from './slide.js';
+import { Race, showoff, makeJet, setSled, SEAT_S } from './slide.js';
+import { Sled, sledPose, DRIVE } from './sled.js';
 import { A } from './audio.js';
 import { AUTO, rnd } from './core.js';
 const PI = Math.PI, HIP = 5.4, XA = v3(1, 0, 0), YA = v3(0, 1, 0), ZA = v3(0, 0, 1), UP = v3(0, 1, 0);
 const rx = a => new THREE.Quaternion().setFromAxisAngle(XA, a), ry = a => new THREE.Quaternion().setFromAxisAngle(YA, a), rz = a => new THREE.Quaternion().setFromAxisAngle(ZA, a);
-const damp = (k, dt) => 1 - Math.exp(-k * dt), SIT = -.72;
+const damp = (k, dt) => 1 - Math.exp(-k * dt), SIT = DRIVE.rec;
 
 // ---------- the camera: every shot is a function that fills {p, l, up, fov}; go() melts the running one into the next ----------
 class Take {
@@ -33,7 +34,7 @@ export async function scramble(X) {
   const pose = p => { for (const h of [civ, suit]) { h.rig.from = h.rig.target = p; h.rig.t = 1; } }, to = (p, d, m = 'out') => { for (const h of [civ, suit]) h.rig.to(p, d, m); };
   const scr = v => { const q = v.clone().project(e.cam); return [(q.x + 1) / 2, (1 - q.y) / 2, q.z < 1]; };
   // a closing ring that hangs on a thing in the world; time to go comes from the distance, not from a clock
-  const prompt = (at, lead, label, togo) => { let on = true; X.togo = togo; const L = ui.layer((g, t, w, h, u) => { const q = togo(); if (!on || q > lead) return; const s = scr(at()); ui.ring(g, clamp(s[0], .2, .8) * w, clamp(s[1], .27, .6) * h, u * 8.5, -q, lead, label); }); return () => { on = false; X.togo = null; L.off(); }; };
+  const prompt = (at, lead, label, togo, key = 'up') => { let on = true; X.togo = togo; const L = ui.layer((g, t, w, h, u) => { const q = togo(); if (!on || q > lead) return; const s = scr(at()); ui.ring(g, clamp(s[0], .2, .8) * w, clamp(s[1], .27, .6) * h, u * 8.5, -q, lead, label, key); }); return () => { on = false; X.togo = null; L.off(); }; };
   const tip = (...a) => { if (!X.skipping) ui.hint(...a); };
   let sync = 0; const gain = (v, pop) => { sync = Math.min(.34, sync + v); X.sync = sync; ui.setSync(sync, pop); }; X.sync = 0;
   const T = new Take(cam, k), over = () => X.skipping, fogs = q => X.moodMix('base', 'silo', q);
@@ -41,28 +42,32 @@ export async function scramble(X) {
   const loop = f => { let done = false; return k.until(() => done || over(), (_, t, dt) => { if (!done && !over() && dt > 0) { done = f(t, dt) === true; put(); race?.tick(dt, me()); } }); };
 
   // ================= 1. the run-up =================
-  const D0 = K.g.position, zBar = D0.z - W.BAR.z, fl = D0.y; let x = 0, z = D0.z - 74, v = 10, vx = 0, ph = 0, foot = 0, yaw = 0; e.shadowSize = 7; e.shadowFocus.set(0, fl, z); G.uShadowOn.value = 1; S.g.visible = H.g.visible = false;
-  race = new Race(X, C, D0); me = () => z - D0.z;
+  const D0 = K.g.position, zBar = D0.z - W.BAR.z, fl = D0.y; let x = 0, z = D0.z - 74, v = 7.5, kick = 0, mash = 0, vx = 0, ph = 0, foot = 0, yaw = 0; e.shadowSize = 7; e.shadowFocus.set(0, fl, z); G.uShadowOn.value = 1; S.g.visible = H.g.visible = false;
+  race = new Race(X, C, D0); me = () => z - D0.z; const sled = new Sled(X); X.root.add(sled.root); setSled(C, sled, SEAT_S, 0); X.in.flick = true;
+  // the gauge: how fast he is, and who leads
+  let gauge = () => [v * 2.4, clamp((v - 5) / 10), v > 13 ? HUD.green : HUD.white]; const meter = ui.layer((g, t, w, h, u) => { if (over()) return; const [V, q, c] = gauge(), x = w - u * 4, y = h * .165, W = u * 34; g.save(); g.textAlign = 'right'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = '#14060e'; if (race && race.first === null && race.s !== null) { const a = race.gap <= 0; g.font = `${u * 8}px Dela`; g.lineWidth = u * 2; g.strokeText(a ? '1ST' : '2ND', x, y + u * 13); g.fillStyle = a ? '#ffe23a' : '#ff9db8'; g.fillText(a ? '1ST' : '2ND', x, y + u * 13); } g.font = `800 ${u * 6.4}px Barlow`; g.lineWidth = u * 1.8; const T = `${Math.round(V)} KM/H`; g.strokeText(T, x, y); g.fillStyle = c; g.fillText(T, x, y); g.fillStyle = '#14060e'; g.fillRect(x - W - u * .5, y + u * 3.7, W + u, u * 2.4); g.fillStyle = c; g.fillRect(x - W, y + u * 4.2, W * q, u * 1.4); g.restore(); });
   B.p.set(D0.x, fl + HIP * .3, z); pose(runPose(0)); put(); civ.rig.apply(true); civ.settle(30);
   const orb = { az: .55, el: .1, R: 5.2, ly: .25, lz: 0, fov: 46, c: v3(), y: 0 }, ob = { p: v3(), l: v3(), up: UP, fov: 46 }, orbit = () => { ob.p.set(orb.c.x + Math.sin(orb.az) * Math.cos(orb.el) * orb.R, orb.c.y + Math.sin(orb.el) * orb.R + orb.y, orb.c.z + Math.cos(orb.az) * Math.cos(orb.el) * orb.R); ob.l.set(orb.c.x, orb.c.y + orb.ly, orb.c.z + orb.lz); ob.fov = orb.fov; return ob; };
-  const cd = { p: v3(), l: v3(), up: UP, fov: 60 }, chase = () => { cd.p.set(D0.x + x * .6 - 1.5, fl + 2.75, z - 7.6); cd.l.set(D0.x + x * .8 - 1.9, fl + 2.15, z + 7); cd.fov = 58 + (v - 10) * 1.2; return cd; };
+  const cd = { p: v3(), l: v3(), up: UP, fov: 60 }, chase = () => { cd.p.set(D0.x + x * .6 - 1.5, fl + 2.75, z - 7.6); cd.l.set(D0.x + x * .8 - 1.9, fl + 2.15, z + 7); cd.fov = 54 + (v - 7) * 1.5; return cd; };
   orb.c.copy(B.p); T.go(orbit); X.fade(0, .25); k.tween(1.75, q => { orb.az = lerp(.55, PI, q); orb.el = lerp(.06, .2, q); orb.R = lerp(4.6, 6.4, q); orb.fov = lerp(44, 56, q); }, 'io').then(() => T.go(chase, .6));
-  A.loop('alarm', .16); ui.launchHud('脱出シュート', 'Stage 1 · Dive to the Hawk Vyber'); ui.setSync(0); if (!over()) ui.chat('riki', 'Race you to the split, Nagisa!', null, { jp: '分かれ道まで競走だ、渚！', radio: true, min: 1.5, hold: .2 }).then(on => on && !over() && ui.chat('nagisa', "You're on!", null, { jp: '望むところよ！', radio: true, min: 1, hold: .2 })); tip('<b>ARROWS</b> RUN &amp; STEER', true);
+  A.loop('alarm', .16); ui.launchHud('脱出シュート', 'Stage 1 · Dive to the Hawk Vyber'); ui.setSync(0); if (!over()) ui.chat('riki', 'Race you to the split, Nagisa!', null, { jp: '分かれ道まで競走だ、渚！', radio: true, min: 1.5, hold: .2 }).then(on => on && !over() && ui.chat('nagisa', "You're on!", null, { jp: '望むところよ！', radio: true, min: 1, hold: .2 })); tip('MASH <b>SPACE</b> TO RUN FASTER!', true);
   let grab = null, off = null; const go1 = () => (zBar - 1.0 - z) / v;
   await loop((t, dt) => {
-    const ax = AUTO ? clamp(-Math.sin(t * 1.6) * .8 * (go1() > 1.6 ? 1 : 0)) : X.in.ax, ay = AUTO ? .6 : X.in.ay, near = clamp(1 - (go1() - .3) / 1.3); v = lerp(v, 10.6 + ay * 3.2, damp(3, dt)); z += v * dt;
+    const ax = AUTO ? clamp(-Math.sin(t * 1.6) * .8 * (go1() > 1.6 ? 1 : 0)) : X.in.ax, near = clamp(1 - (go1() - .3) / 1.3);
+    // every press is a push off the floor; without them he falls back to a trot. Before the grips he keeps what he has
+    if (AUTO ? (mash += dt) > .155 : X.in.hit('ok')) { mash = 0; kick += .95; } const k0 = Math.min(kick, 14 * dt); kick -= k0; v = Math.min(15, v + k0 - Math.max(0, v - 6.6) * .82 * dt * (off ? 0 : 1)); z += v * dt;
     vx = lerp(vx, -ax * 7.5 * (1 - near * .8), damp(9, dt)); x += vx * dt; x = lerp(x, 0, near * damp(6, dt)); if (x > 4.1 || x < -2.3) { x = clamp(x, -2.3, 4.1); vx = 0; } if (t > 1.25 && race.s === null) race.start(me()); yaw = lerp(yaw, clamp(vx / v, -.6, .6) * .8, damp(10, dt));
     ph += v * dt * 2 * PI / 6.0; const st = Math.floor(ph / PI + .2); if (st !== foot) { foot = st; A.sfx('step', .22, 1.9 + rnd() * .2); fx.dust(v3(D0.x + x, fl + .06, z - .3), 1, .28, '#cfd8f0', .3, .5); }
-    pose(runPose(ph, clamp((v - 7) / 7), yaw * .35)); B.p.set(D0.x + x, fl + HIP * .3, z); B.q.copy(ry(yaw)); B.wind.set(-vx * .5, 1.5, -v * .75); orb.c.copy(B.p); e.shadowFocus.set(D0.x + x, fl, z);
-    if (!off && go1() < 1.25) { tip('<b>SPACE</b> — GRAB THE GRIPS!'); off = prompt(() => v3(D0.x, fl + W.BAR.y + 1.5, zBar), 1.25, 'GRAB!', go1); }
-    if (off && (AUTO ? go1() < .015 : X.in.hit('ok')) && go1() < .6) { grab = ui.grade(go1()); return true; } if (go1() < -.07) { grab = 'miss'; return true; }
+    pose(runPose(ph, clamp((v - 7) / 6), yaw * .35)); B.p.set(D0.x + x, fl + HIP * .3, z); B.q.copy(ry(yaw)); B.wind.set(-vx * .5, 1.5, -v * .75); orb.c.copy(B.p); e.shadowFocus.set(D0.x + x, fl, z);
+    if (!off && go1() < 1.25) { tip('<b>▲</b> — JUMP FOR THE GRIPS!', true); off = prompt(() => v3(D0.x, fl + W.BAR.y + 1.5, zBar), 1.25, 'JUMP!', go1); }
+    if (off && (AUTO ? go1() < .015 : X.in.hit('up')) && go1() < .6) { grab = ui.grade(go1()); return true; } if (go1() < -.07) { grab = 'miss'; return true; }
   });
   off?.(); ui.hint(); if (over()) grab = 'miss'; ui.showGrade(grab, { perfect: 'PERFECT GRAB!!', good: 'GOT IT!', miss: '' }[grab]); gain({ perfect: .04, good: .02, miss: 0 }[grab], 1); A.unloop('alarm', .6);
 
   // ================= 2. the grips: up, swing, in =================
-  const R0 = C.R - .30; let s = 0, th = 0, vt = 0, sp = 0, camTh = 0; // sliding: hips a hand's breadth above the lane
-  const tube = (P, Q) => { const f = C.frame(s), d = f.up.clone().multiplyScalar(-Math.cos(th)).addScaledVector(f.side, Math.sin(th)), n = d.clone().negate(), sd = f.side.clone().multiplyScalar(Math.cos(th)).addScaledVector(f.up, Math.sin(th)); P.copy(f.c).addScaledVector(d, R0); Q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(sd, n, f.t)).multiply(ry(-vt * .10)).multiply(rx(SIT)).multiply(rz(vt * .06)); return f; };
-  const ct = { p: v3(), l: v3(), up: v3(0, 1, 0), fov: 62 }, inTube = () => { const b = C.frame(s - 5.3), a = C.frame(s + 5), a1 = camTh; const u = b.up.clone().multiplyScalar(Math.cos(a1)).addScaledVector(b.side, -Math.sin(a1)); ct.up.copy(u); ct.p.copy(b.c).addScaledVector(u, -.36); ct.l.copy(a.c).addScaledVector(a.up, -1.15 * Math.cos(a1)).addScaledVector(a.side, 1.15 * Math.sin(a1)); ct.fov = 60 + clamp((sp - 20) / 34) * 26; return ct; };
+  let s = 0, th = 0, vt = 0, sp = 0, camTh = 0, cb = 5.3, ch = -.1, two = 0; // s: how far down the chute his hips are; cb, ch: how far behind and above him the camera rides
+  const tube = (P, Q, o) => { const f = setSled(C, sled, s, th, { yaw: -vt * .1, roll: vt * .07 + (sp > 5 ? Math.sin(s * 1.7) * .006 : 0), ...o }); sled.seat(P, Q); return f; };
+  const ct = { p: v3(), l: v3(), up: v3(0, 1, 0), fov: 62 }, inTube = () => { const b = C.frame(s - cb), a = C.frame(s + 5), a1 = camTh; const u = b.up.clone().multiplyScalar(Math.cos(a1)).addScaledVector(b.side, -Math.sin(a1)); ct.up.copy(u); ct.p.copy(b.c).addScaledVector(u, ch).addScaledVector(b.side, two * .75); ct.l.copy(a.c).addScaledVector(a.side, -two * 1.25).addScaledVector(a.up, -1.0 * Math.cos(a1)).addScaledVector(a.side, 1.0 * Math.sin(a1)); ct.fov = 60 + clamp((sp - 20) / 36) * 26; return ct; };
   me = () => B.p.z - D0.z;
   const P1 = v3(), Q1 = new THREE.Quaternion(), p0 = B.p.clone(), q0 = B.q.clone(), HP = v3(D0.x, fl + W.BAR.y, zBar), arm = 1.62;
   if (grab !== 'miss') {
@@ -70,48 +75,51 @@ export async function scramble(X) {
     await loop((t, dt) => { const q = clamp(t / .17); B.p.lerpVectors(p0, h0, q); B.p.y += Math.sin(q * PI) * .12; B.q.slerpQuaternions(q0, rx(a0 * .8), q); orb.c.copy(B.p); z = B.p.z; x = lerp(x, 0, q); return q >= 1; });
     A.sfx('clunk', .8, 1.5); A.sfx('swing', .7); if (grab === 'perfect') { fx.glint(HP.clone().add(v3(-.5, 0, 0)), 1.6, '#fff0b0', .3); fx.glint(HP.clone().add(v3(.5, 0, 0)), 1.6, '#fff0b0', .3); k.scale = .55; } to(HPOSE.swing, .3, 'io'); T.go(inTube, .95);
     s = -.6; await loop((t, dt) => { const q = clamp(t / .44), a = lerp(a0, -1.12, q * q * (3 - 2 * q)); B.p.copy(at(a)); B.q.copy(rx(a * .95)); z = B.p.z; B.wind.set(0, 2, -9); s = B.p.z - D0.z - .6; return q >= 1; }); k.scale = 1;
-    p0.copy(B.p); q0.copy(B.q); sp = grab === 'perfect' ? 25 : 21; to(HPOSE.ride, .34); A.sfx('whoosh', .9, 1.1); s = B.p.z - D0.z;
-  } else { sp = 13; s = B.p.z - D0.z; to(HPOSE.leap, .16); T.go(inTube, .8); e.addShake(.25); }
-  A.loop('wind', .0); const drop = grab === 'miss' ? .5 : .36;
-  await loop((t, dt) => { const q = clamp(t / drop); s += sp * dt; tube(P1, Q1); B.p.lerpVectors(p0, P1, q); B.p.y = lerp(p0.y, P1.y, q * q) + (grab === 'miss' ? Math.sin(q * PI) * .5 : 0); if (grab !== 'miss') B.p.z = P1.z = lerp(p0.z, P1.z, Math.min(1, q * 1.6)); B.q.slerpQuaternions(q0, Q1, smooth(q)); if (A.loops.wind) A.loops.wind.g.gain.value = q * .6; return q >= 1; });
-  A.sfx('step', .5, 1.5); if (!over()) { fx.sparks(B.p.clone().add(v3(0, -.2, 0)), 10, '#ffd060', 6, .3, .5); e.addShake(grab === 'miss' ? .5 : .2); } if (grab === 'miss') to(HPOSE.ride, .3);
+    p0.copy(B.p); q0.copy(B.q); to(sledPose(0, 1), .3); A.sfx('whoosh', .7, 1.2); s = B.p.z - D0.z;
+  } else { s = B.p.z - D0.z; to(HPOSE.leap, .16); T.go(inTube, .8); e.addShake(.25); }
+  // he lets go and drops into the sled that waits inside the mouth
+  A.loop('wind', .0); { const s0 = s, drop = grab === 'miss' ? .62 : .38, hop = grab === 'miss' ? .9 : .12; await loop((t, dt) => { const q = clamp(t / drop); sled.seat(P1, Q1); s = lerp(s0, SEAT_S, q); B.p.lerpVectors(p0, P1, q); B.p.y = lerp(p0.y, P1.y, q * q) + Math.sin(q * PI) * hop; B.q.slerpQuaternions(q0, Q1, smooth(q)); if (grab === 'miss' && q > .55 && !B.in) { B.in = 1; to(sledPose(0, 1), .2); } return q >= 1; }); }
+  s = SEAT_S; A.sfx('clunk', .9, 1.2); if (!over()) { fx.sparks(sled.root.position.clone(), 10, '#ffd060', 6, .3, .5); e.addShake(grab === 'miss' ? .5 : .25); } to(sledPose(0), .2, 'back');
+  // hands on the levers, and the rocket lights
+  { const wait = { perfect: .34, good: .46, miss: .8 }[grab]; let lit = false; await loop((t, dt) => { const q = clamp(t / wait); tube(B.p, B.q, { lift: -.05 * Math.sin(clamp(t / .22) * PI) }); cb = lerp(cb, 4.1, damp(5, dt)); ch = lerp(ch, -.75, damp(5, dt)); if (!lit && t > wait - .12) { lit = true; A.sfx('ignite', 1, 1.1); A.sfx('rocket', .7, 1.2); } if (lit) sled.burn(1); return q >= 1; }); }
+  sp = { perfect: 30, good: 25, miss: 17 }[grab]; if (!over()) { X.flash('#ffe0b0', .4, .25); e.addShake(.55); fx.dust(sled.root.position.clone(), 5, .8, '#d6def6', .6, 2.4); } A.sfx('whoosh', 1, .9);
 
-  // ================= 3. the chute: a bobsleigh run. The bends throw him outwards; the bright strip in the lane is the fast way through =================
-  const end = C.L, jets = [[322, 0], [348, -.62], [374, 0]].map(([s, d]) => makeJet(C, s, C.line(s) + d, fx)); me = () => s;
-  const BENDS = [[6, 42], [58, 94], [142, 218], [232, 306]]; let bn = 0, bq = 0, bt = 0; // the last bend belongs to the steam
-  let jump = null, warned = false, early = null, lq = 9, hold = 1, scr0 = 0, puff = 0, blast = 0; const go3 = () => (end - .9 - s) / Math.max(sp, 10), lipAt = () => { const f = C.frame(end + 3); return f.c.clone().addScaledVector(f.up, 1.2); };
+  // ================= 3. the chute: a run in rocket sleds. The bends throw him outwards; the bright strip in the lane is the fast way through =================
+  const end = C.L, lipS = end - 3.2, hit = C.split - 172, jets = [[C.split - 122, 0], [C.split - 84, .6], [C.split - 46, 0]].map(([s, d]) => makeJet(C, s, C.line(s) + d, fx)); me = () => s;
+  const BENDS = C.bends.filter(b => b[1] < C.split - 126); let bn = 0, bq = 0, bt = 0; // the last bend belongs to the steam
+  let jump = null, warned = false, early = null, lq = 9, hold = 1, scr0 = 0, puff = 0, blast = 0; const go3 = () => (lipS - s) / Math.max(sp, 10), lipAt = () => { const f = C.frame(end + 3); return f.c.clone().addScaledVector(f.up, 1.2); };
   tip('<b>◀</b><b>▶</b> LEAN INTO THE BENDS — HOLD THE <b>BRIGHT STRIP</b> FOR SPEED', true); k.wait(2.3).then(() => jump === null && !warned && !blast && ui.hint());
-  const meter = ui.layer((g, t, w, h, u) => { if (over()) return; if (race.first === null && s > 8) { const a = race.gap <= 0; g.save(); g.font = `${u * 8}px Dela`; g.textAlign = 'right'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = '#14060e'; g.lineWidth = u * 2; g.strokeText(a ? '1ST' : '2ND', w - u * 4, h * .165 + u * 13); g.fillStyle = a ? '#ffe23a' : '#ff9db8'; g.fillText(a ? '1ST' : '2ND', w - u * 4, h * .165 + u * 13); g.restore(); } const c = scr0 > .3 ? HUD.red : hold > .6 ? HUD.green : HUD.white, x = w - u * 4, y = h * .165, W = u * 34, q = clamp((sp - 14) / 36); g.save(); g.font = `800 ${u * 6.4}px Barlow`; g.textAlign = 'right'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = '#14060e'; g.lineWidth = u * 1.8; const T = `${Math.round(sp * 5)} KM/H`; g.strokeText(T, x, y); g.fillStyle = c; g.fillText(T, x, y); g.fillStyle = '#14060e'; g.fillRect(x - W - u * .5, y + u * 3.7, W + u, u * 2.4); g.fillStyle = c; g.fillRect(x - W, y + u * 4.2, W * q, u * 1.4); g.restore(); });
-  const lean = q => { const o = { ...HPOSE.ride }; o.hips = [0, .1 - q * .1, q * .16]; o.waist = [.12, .05 - q * .1, q * .18]; o.chest = [.10, .08 - q * .22, q * .2]; o.neck = [.22, -.1 - q * .2, -q * .34]; o.shL = [-.35 + Math.max(0, q) * .5, 0, 1.15 + q * .45]; o.shR = [.55 - Math.max(0, -q) * .8, 0, -.75 + q * .5]; o.elL = [-.55 + Math.max(0, -q) * .3, 0, 0]; o.elR = [-.35 - Math.max(0, q) * .5, 0, 0]; o.knR = [1.25 + q * .25, 0, 0]; return o; };
+  gauge = () => [sp * 5, clamp((sp - 14) / 42), scr0 > .3 ? HUD.red : hold > .6 ? HUD.green : HUD.white];
   A.loop('acid', 0, 2.1);
   await loop((t, dt) => {
     // on the strip he gains speed, on the painted lane he keeps some, on the bare wall he scrapes
     const ln = C.line(s), d = Math.abs(th - ln), q = clamp(1 - (d - .17) / .42); hold = lerp(hold, q, damp(7, dt)); scr0 = lerp(scr0, d > .62 ? clamp((d - .62) / .25) : 0, damp(10, dt)); puff = Math.max(0, puff - dt);
-    sp = lerp(sp, puff > 0 ? 20 : lerp(23, 47, hold) - scr0 * 7, damp(puff > 0 ? 4 : scr0 > .2 ? 1.6 : hold > .6 ? .62 : .8, dt)); s += sp * dt; gain(.12 * sp * dt / end * hold * (1 - scr0));
+    sp = lerp(sp, puff > 0 ? 39 : lerp(27, 54, hold) - scr0 * 8, damp(puff > 0 ? 4 : scr0 > .2 ? 1.6 : hold > .6 ? .62 : .8, dt)); s += sp * dt; gain(.12 * sp * dt / end * hold * (1 - scr0));
     if (A.loops.wind) { A.loops.wind.g.gain.value = .5 + clamp(sp / 60) * .5; A.loops.wind.s.playbackRate.value = .8 + sp / 70; } if (A.loops.acid) A.loops.acid.g.gain.value = scr0 * .4;
-    let ax = -X.in.ax; if (AUTO) { let g = C.line(s + sp * .1); for (const j of jets) if (j.on && j.s > s - 1 && j.s - s < 21 && Math.abs(g - j.th) < .62) g = j.th + (j.th > .2 ? -.72 : .72); ax = clamp((g - th) * 5 - vt * .35, -1, 1); }
-    vt += (ax * 12 - Math.sin(th) * 7 - C.bend(s) * sp * sp * .21 - vt * 4.2) * dt; th += vt * dt; { const lo = s < C.twin.to + 1 ? -.9 : -1.52; if (th > 1.52 || th < lo) { th = clamp(th, lo, 1.52); vt *= -.25; } } const f = tube(B.p, B.q); camTh = lerp(camTh, th * .5, damp(4, dt)); B.wind.copy(f.t).multiplyScalar(-7 - sp * .16).addScaledVector(f.up, 4.5);
-    { const q = Math.round(clamp(vt * .42 + ax * .3, -1, 1) * 3) / 3; if (q !== lq) { lq = q; to(lean(q), .3); } }
-    if (Math.random() < dt * (scr0 > .3 ? 40 : 22)) { const n = v3().copy(f.c).sub(B.p).normalize(), p = B.p.clone().addScaledVector(n, -.25); fx.sparks(p, scr0 > .3 ? 4 : 3, scr0 > .3 ? '#ff8a3c' : hold > .6 ? '#d8f0ff' : '#ffd060', scr0 > .3 ? 8 : 5, .28, scr0 > .3 ? .8 : .5); } if (scr0 > .5) e.addShake(dt * 1.5);
+    let ax = -X.in.ax; if (AUTO) { let g = C.line(s + sp * .1); for (const j of jets) if (j.on && j.s > s - 1 && j.s - s < sp * .75 && Math.abs(g - j.th) < .7) g = j.th + (j.th > .2 ? -.8 : .8); ax = clamp((g - th) * 5 - vt * .35, -1, 1); }
+    vt += (ax * 12 - Math.sin(th) * 7 - C.bend(s) * sp * sp * .21 - vt * 4.2) * dt; th += vt * dt; { const lo = s < C.twin.to + 1 ? .25 - C.sill(s) : -1.52; if (th > 1.52 || th < lo) { th = clamp(th, lo, 1.52); vt *= -.25; } } const f = tube(B.p, B.q); camTh = lerp(camTh, th * .5, damp(4, dt)); { const g = race.gap, w = race.first === null && !race.done ? smooth((g + 7) / 3) * (1 - smooth((g - 2) / 5)) : 0; two = lerp(two, w * smooth((s - 12) / 20), damp(1.6, dt)); } cb = lerp(cb, (t < .5 ? 6.0 : 4.7) + two * 2.1, damp(3, dt)); ch = lerp(ch, .02, damp(2.5, dt)); sled.burn(puff > 0 ? .3 : .62 + .38 * hold); B.wind.copy(f.t).multiplyScalar(-7 - sp * .16).addScaledVector(f.up, 4.5);
+    { const q = Math.round(clamp(vt * .42 + ax * .3, -1, 1) * 3) / 3; if (q !== lq) { lq = q; to(sledPose(q), .3); } }
+    if (Math.random() < dt * (scr0 > .3 ? 40 : 22)) { const p = v3(Math.random() < .5 ? -.36 : .36, .05, -1.2).applyQuaternion(sled.root.quaternion).add(sled.root.position); fx.sparks(p, scr0 > .3 ? 4 : 3, scr0 > .3 ? '#ff8a3c' : hold > .6 ? '#d8f0ff' : '#ffd060', scr0 > .3 ? 8 : 5, .28, scr0 > .3 ? .8 : .5); } if (scr0 > .5) e.addShake(dt * 1.5);
     X.slide = { first: race.first, gap: race.gap, s, th, ln, sp, hold, scr: scr0, t, jets, ahead: C.line(s + sp * .25) };
     // each bend is judged when he comes out of it
     { const b = BENDS[bn]; if (b && s > b[0]) { bq += hold * (1 - scr0) * dt; bt += dt; if (s > b[1]) { const a = bq / bt; bn++; bq = bt = 0; if (a > .45 && !over()) { const top = a > .8; gain(top ? .0145 : .006, 1); ui.root.querySelectorAll('.stamp.trick').forEach(q => q.remove()); ui.stamp(top ? 'PERFECT LINE!' : 'GOOD LINE!', 'trick run'); A.sfx(top ? 'perfect' : 'ok', .5, 1.1); if (top) fx.glint(B.p.clone().addScaledVector(f.up, .5), 1.6, '#e8fbff', .3); } } } }
     // who is first at the split
     if (race.first === null && Math.max(s, race.s) > C.twin.to - 7) { const won = s >= race.s; race.first = won ? 'takeshi' : 'nagisa'; if (won) gain(.02, 1); if (!over()) { ui.root.querySelectorAll('.stamp.trick').forEach(q => q.remove()); ui.stamp(won ? 'TAKESHI FIRST!' : 'NAGISA FIRST!', 'trick run'); A.sfx(won ? 'perfect' : 'ring', .6); ui.chat(...(won ? ['riki', 'Too slow, Nagisa!', null, { jp: '遅いぞ、渚！', radio: true, min: 1.2, hold: .2 }] : ['nagisa', 'Too slow, Takeshi!', null, { jp: '遅いわよ、タケシ！', radio: true, min: 1.2, hold: .2 }])); } }
     // the base is hit: the lamps drop out, and the pipes overhead burst one after the other
-    if (!blast && s > 276) { blast = 1; A.sfx('boom_l', .9, .8); X.flash('#ffcf9a', .45, .3); e.addShake(1.1); C.lamps(.15); tip('<b>◀</b><b>▶</b> THE PIPES ARE BLOWING — SWERVE!', true); for (let i = 0; i < 5; i++) { const g = C.frame(s + 12 + i * 9); fx.dust(g.c.clone().addScaledVector(g.up, 1.7), 2, .7, '#c9cfe6', .9, 1.6); } k.wait(.12).then(() => C.lamps(1.1)); k.wait(.24).then(() => C.lamps(.25)); k.wait(.42).then(() => C.lamps(1.3)); }
-    for (const j of jets) { if (blast && !j.on && j.s - s < 40) j.burst(); j.up(dt); if (j.on && !j.hit && Math.abs(j.s - s) < .9) { if (Math.abs(j.th - th) < .40) { j.hit = true; puff = .55; vt += (th >= j.th ? 1 : -1) * 2.6; X.flash('#ffffff', .55, .35); e.addShake(.7); A.sfx('hit', .6, .8); gain(-.012); fx.dust(B.p.clone(), 5, .9, '#f2f6ff', .6, 3); } else if (!j.past) { j.past = 1; gain(.006, 1); A.sfx('whoosh', .6, 1.6); } } }
-    if (blast === 1 && s > 382) { blast = 2; if (!warned) ui.hint(); }
-    X.sl.set(clamp((sp - 20) / 30) * .5, 0, hold > .6 ? '#d8f4ff' : '#cfe0ff');
+    if (!blast && s > hit) { blast = 1; race.top = 40.5; /* she has pipes to dodge as well */ A.sfx('boom_l', .9, .8); X.flash('#ffcf9a', .45, .3); e.addShake(1.1); C.lamps(.15); tip('<b>◀</b><b>▶</b> THE PIPES ARE BLOWING — SWERVE!', true); for (let i = 0; i < 5; i++) { const g = C.frame(s + 12 + i * 9); fx.dust(g.c.clone().addScaledVector(g.up, 1.7), 2, .7, '#c9cfe6', .9, 1.6); } k.wait(.12).then(() => C.lamps(1.1)); k.wait(.24).then(() => C.lamps(.25)); k.wait(.42).then(() => C.lamps(1.3)); }
+    for (const j of jets) { if (blast && !j.on && j.s - s < 64) j.burst(); j.up(dt); if (j.on && !j.hit && Math.abs(j.s - s) < .9) { if (Math.abs(j.th - th) < .35) { j.hit = true; puff = .4; vt += (th >= j.th ? 1 : -1) * 2.6; X.flash('#ffffff', .55, .35); e.addShake(.7); A.sfx('hit', .6, .8); gain(-.012); fx.dust(B.p.clone(), 5, .9, '#f2f6ff', .6, 3); } else if (!j.past) { j.past = 1; gain(.006, 1); A.sfx('whoosh', .6, 1.6); } } }
+    if (blast === 1 && s > C.split - 42) { blast = 2; if (!warned) ui.hint(); }
+    X.sl.set(clamp((sp - 20) / 30) * (.42 - .32 * two), 0, hold > .6 ? '#d8f4ff' : '#cfe0ff');
     if (s > end - 95) { S.g.visible = H.g.visible = true; fogs(clamp((s - end + 60) / 60) * .6); } if (s > 60) K.g.visible = false;
-    if (!warned && go3() < 1.5) { warned = true; tip('<b>SPACE</b> — KICK OFF AT THE EDGE!'); off = prompt(lipAt, 1.3, 'JUMP!', go3); }
-    if (warned && !early && (AUTO ? go3() < .015 : X.in.hit('ok')) && go3() < .7) { early = ui.grade(go3()); off(); ui.hint(); ui.showGrade(early, { perfect: 'PERFECT JUMP!!', good: 'GOOD JUMP!', miss: 'TOO EARLY!' }[early]); if (early === 'perfect') { jump = early; return true; } }
-    if (s >= end - .2) { jump = early ?? 'miss'; if (!early) { off(); ui.hint(); ui.showGrade('miss', 'TOO LATE!'); } return true; }
+    if (!warned && go3() < 1.5) { warned = true; tip('<b>▲</b> — JUMP AT THE BUFFERS!', true); off = prompt(lipAt, 1.3, 'JUMP!', go3); }
+    if (warned && !early && (AUTO ? go3() < .015 : X.in.hit('up')) && go3() < .7) { early = ui.grade(go3()); off(); ui.hint(); ui.showGrade(early, { perfect: 'PERFECT JUMP!!', good: 'GOOD JUMP!', miss: 'TOO EARLY!' }[early]); if (early === 'perfect') { jump = early; return true; } }
+    if (s >= lipS + .7) { jump = early ?? 'miss'; if (!early) { off(); ui.hint(); ui.showGrade('miss', 'TOO LATE!'); } return true; }
   });
-  off?.(); ui.hint(); jump ??= 'miss'; gain({ perfect: .05, good: .025, miss: 0 }[jump], 1); meter.off(); jets.forEach(j => j.off()); race.hide(); race = null; C.lamps(1.3); X.sl.set(0); A.unloop('wind', .5); A.unloop('acid', .2); G.uShadowOn.value = 0;
+  off?.(); ui.hint(); jump ??= 'miss'; gain({ perfect: .05, good: .025, miss: 0 }[jump], 1); meter.off(); jets.forEach(j => j.off()); race.hide(); race = null; C.lamps(1.3); X.sl.set(0); X.in.flick = false; A.unloop('wind', .5); A.unloop('acid', .2); G.uShadowOn.value = 0;
 
   // ================= 4. the leap, and the change in mid-air =================
   const pw = { perfect: 1, good: .72, miss: .42 }[jump], hgt = 2.6 + 3.2 * pw + clamp((sp - 25) / 28) * 1.4; p0.copy(B.p); q0.copy(B.q); const y0 = p0.y, x0 = p0.x, z0 = p0.z; A.sfx('whoosh', 1.1, .8); if (!over()) { fx.dust(p0.clone(), 5, 1, '#dfe8ff', .5, 3); fx.ring(p0.clone(), 3, '#ffe9a8', .4, { flat: false }); e.addShake(.3); }
+  { const a = s; k.tween(.1, q => { s = lerp(a, end - 2.75, q); tube(P1, Q1, { yaw: 0, roll: 0 }); }, 'lin').then(() => { if (over()) return; sled.burn(0); A.sfx('clang', .8, .9); fx.sparks(sled.root.localToWorld(v3(0, .4, .9)), 14, '#ffd060', 8, .4, .6); e.addShake(.35); }); }
   to(HPOSE.leap, .16); orb.az = PI; orb.el = .16; orb.R = 6.4; orb.fov = 62; orb.ly = .1; orb.lz = 0; orb.y = 0; orb.c.copy(B.p); const MO = v3(x0, SY + 2.35, 0), cz = cam.p.z, ex = { p: cam.p.clone(), l: v3(), up: v3(0, 1, 0), fov: cam.fov }, xp = cam.p.clone(), xl = v3(), out = q => { const w = smooth(q * 1.5); ex.p.set(lerp(xp.x, 0, w), lerp(xp.y, MO.y, w), lerp(xp.z, -11.2, 1 - (1 - q) ** 1.6)); ex.fov = lerp(xf, 66, q); return ex; }, xf = cam.fov, exit = () => { ex.l.copy(orb.c); return ex; }; T.go(exit, .22); let turn = null; const flip = jump === 'perfect' ? -2 * PI - SIT : jump === 'good' ? -SIT : -SIT + .35, dq = f => { const u = q0.clone().multiply(rx(-SIT)); return u.slerp(new THREE.Quaternion(), f); };
   let beat = 0; const TX = .56, TJ = 3.4; await loop((t, dt) => {
     // quick off the lip, then he hangs at the top as long as the change needs
@@ -130,7 +138,7 @@ export async function scramble(X) {
     X.sl.set(.42 * smooth((t - 1.1) / .4) * (1 - smooth((t - 3.0) / .4)), 0, beat >= 3 ? '#ffe9a8' : '#b8c8ff');
     return t > TJ;
   });
-  if (over()) { suit.root.visible = true; } civ.root.visible = false; B.act = suit; for (const h of [civ, suit]) h.mats.forEach(m => m.uniforms.uClip.value.set(0, 0, 0, -9999)); suit.tails.forEach(q => { q.mesh.visible = true; }); suit.helmet(true); suit.mouth(0);
+  sled.off(); if (over()) { suit.root.visible = true; } civ.root.visible = false; B.act = suit; for (const h of [civ, suit]) h.mats.forEach(m => m.uniforms.uClip.value.set(0, 0, 0, -9999)); suit.tails.forEach(q => { q.mesh.visible = true; }); suit.helmet(true); suit.mouth(0);
 
   // ================= 5. skydive =================
   X.mood('silo'); G.uLight.value.set(-.35, .5, .8).normalize(); const li0 = G.uLight.value.clone(), li1 = v3(-.25, .93, -.28).normalize(), az0 = orb.az, el0 = orb.el, rr0 = orb.R, fv0 = orb.fov, Y1 = 27; let vy = B.vy ?? -10, px = 0, pz = -1.6, ux = 0, uz = 0, pit = 0, rol = 0, trick = null, did = new Set(), n = 0, teased = false, q1 = B.q.clone(), stance = ''; A.loop('wind', .1); const gd = rnd() < .5 ? -1 : 1, ga = rnd(6.28); let aim = 9; ux = gd * (jump === 'perfect' ? 3.5 : jump === 'good' ? 5 : 6.5); // he leaves the lip with some drift, and the shaft has its own wind

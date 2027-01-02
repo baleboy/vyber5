@@ -1,45 +1,55 @@
-// What happens around Takeshi in the chute: Nagisa, who shares it for a moment on her way to the Swallow, and the pipe that bursts when the base is hit.
-import { THREE, G, v3, clamp, lerp, smooth, fxMaterial } from './engine.js';
+// What happens around Takeshi on his way down: Nagisa, who races him in the chute beside his until hers turns off to the Swallow, and the pipes that burst when the base is hit.
+import { THREE, v3, clamp, lerp, smooth, fxMaterial } from './engine.js';
 import { A } from './audio.js';
 import { rnd } from './core.js';
+import { makeNagisa, HPOSE } from './cast.js';
+import { runPose } from './human.js';
+import { Sled, sledPose, DRIVE } from './sled.js';
 
-// ---------- Nagisa: drawings on cards that always face the camera ----------
-const IMG = n => new URL('../assets/img/' + n, import.meta.url).href, TEX = {};
-const pic = n => new Promise((r, x) => new THREE.TextureLoader().load(IMG(n), t => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; r(t); }, undefined, x));
-export const loadSlide = async () => { [TEX.slide, TEX.run] = await Promise.all([pic('nagisa_slide.webp'), pic('nagisa_run.webp'), new Promise(r => { const m = new Image(); m.onload = m.onerror = r; m.src = IMG('nagisa_tease.webp'); })]); };
-// hair: the part of the drawing that streams, stirred twelve times a second
-const card = (map, n, w, h, hair) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({
-  glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: { uTime12: G.uTime12, uLitTint: G.uLitTint, map: { value: map }, uK: { value: 0 }, uN: { value: n }, uFlip: { value: 0 } },
-  vertexShader: 'out vec2 vUv; out float vZ; void main(){ vUv=uv; vec4 v=modelViewMatrix*vec4(position,1.); vZ=-v.z; gl_Position=projectionMatrix*v; }',
-  fragmentShader: `uniform sampler2D map; uniform float uTime12,uK,uN,uFlip; uniform vec3 uLitTint; in vec2 vUv; in float vZ; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
-    void main(){ vec2 p=vUv; if(uFlip>.5) p.x=1.-p.x; float h=${hair}, t=uTime12*15.; p+=vec2(sin(p.y*17.+t),sin(p.x*21.-t*1.2)*1.3)*.011*h; p=clamp(p,.004,.996);
-      vec4 c=texture(map,vec2((p.x+uK)/uN,p.y)); if(c.a<.5) discard; o0=vec4(c.rgb*uLitTint,0.); o1=vec4(0.,0.,1.37,vZ); }`,
-})); m.frustumCulled = false; m.visible = false; m.show = (k, flip = 0) => { m.visible = true; m.material.uniforms.uK.value = k; m.material.uniforms.uFlip.value = flip; }; return m; };
+const IMG = n => new URL('../assets/img/' + n, import.meta.url).href, HIP = 5.4, NS = .282, rx = a => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), a);
+export const loadSlide = () => new Promise(r => { const m = new Image(); m.onload = m.onerror = r; m.src = IMG('nagisa_tease.webp'); });
+export const SEAT_S = 5.4; // where the two sleds wait inside the mouths, measured at the driver's hips
 
-// ---------- the race: down the corridor side by side, into the twin chutes, and on to the split ----------
-// s is how far she is along the chute, counted from its mouth; before it she is still running
+// ---------- a sled on the wall of a chute: th up the wall, yaw and roll from the steering ----------
+export function setSled(C, sled, s, th, { at, yaw = 0, roll = 0, lift = 0 } = {}) {
+  const f = C.frame(s), c = at ? at(s, f) : f.c, d = f.up.clone().multiplyScalar(-Math.cos(th)).addScaledVector(f.side, Math.sin(th)), sd = f.side.clone().multiplyScalar(Math.cos(th)).addScaledVector(f.up, Math.sin(th)), t = f.t.clone(); if (at) t.copy(at(s + .8)).sub(at(s - .8)).normalize(); const n = d.clone().negate().addScaledVector(t, d.dot(t)).normalize(); sd.copy(n).cross(t).normalize();
+  sled.root.position.copy(c).addScaledVector(d, C.R - .06 - lift).addScaledVector(t, -DRIVE.z); sled.root.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(sd, n, t)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, roll))); sled.sync(); return f;
+}
+
+// ---------- the race: down the corridor side by side, into the sleds, and on through the twin chutes to the split ----------
+// s is how far her hips are along the chute, counted from its mouth; before it she is still running
 export class Race {
   constructor(X, C, D0) {
-    this.X = X; this.C = C; this.D0 = D0; this.g = new THREE.Group(); X.root.add(this.g);
-    this.run = card(TEX.run, 5, 2.39, 3.36, 'smoothstep(.5,.75,p.x)*smoothstep(.62,.72,p.y)*step(uK,3.5)'); this.sit = card(TEX.slide, 2, 2.1 * 768 / 741, 2.1, '(uK>.5?smoothstep(.68,.95,p.x):smoothstep(.34,.08,p.x))*smoothstep(.34,.5,p.y)');
-    this.blob = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), fxMaterial('void main(){ float d=length(vUv-.5)*2.; if(d>1.) discard; o=vec4(.07,.07,.22,.42*(1.-smoothstep(.75,.95,d))); }', {}, { add: false })); this.blob.rotation.x = -Math.PI / 2; this.blob.visible = false; this.g.add(this.run, this.sit, this.blob); this.s = null; this.v = 11; this.ph = 0; this.pace = 24; this.me0 = null; this.mv = 11; this.first = null;
+    this.X = X; this.C = C; this.D0 = D0; const p = this.n = X.nagisa ??= makeNagisa(X); X.root.add(p.root); X.actor(p); p.ride = true; p.rig.idle = .4; p.rig.jit = 0; p.rig.fps = 24; p.root.rotation.order = 'XYZ'; p.root.scale.setScalar(NS); p.root.visible = true; p.hp = null;
+    this.sled = new Sled(X, { pink: true }); X.root.add(this.sled.root); setSled(C, this.sled, SEAT_S, 0, { at: C.twin.at });
+    this.p = v3(D0.x - C.twin.gap(0), D0.y + HIP * NS, D0.z - 90); this.q = new THREE.Quaternion(); this.w = v3(0, 1, -7); this.st = 'wait'; this.t = 0; this.s = null; this.v = 9; this.ph = 1.2; this.th = 0; this.vt = 0; this.pace = 26; this.me0 = null; this.first = null; this.lk = 9; this.pose(runPose(0)); this.put();
   }
-  start(me) { this.s = me - 7.5; }
+  pose(p) { const r = this.n.rig; r.from = r.target = p; r.t = 1; }
+  put() { const p = this.n.root; p.position.copy(this.p).sub(v3(0, HIP * NS, 0).applyQuaternion(this.q)); p.quaternion.copy(this.q); this.n.wind.copy(this.w); }
+  start(me) { this.s = me - 5; this.st = 'run'; }
   get gap() { return this.s - this.me0; }
+  // the sleds wait for nobody: both figures come down the same way
+  go(st) { this.st = st; this.t = 0; this.p0 = this.p.clone(); this.q0 = this.q.clone(); }
   // me: how far he is, on the same scale
   tick(dt, me) {
-    if (dt > 0 && this.me0 !== null) this.mv = lerp(this.mv, clamp((me - this.me0) / dt, 0, 60), 1 - Math.exp(-8 * dt)); this.me0 = me; if (this.s === null || this.done) return; const { C, D0, X } = this, cam = X.e.cam.position, T = C.twin;
-    // a fair opponent: her own pace, and a rope between the two that keeps the race close
-    const d = this.gap, sliding = this.s > 1.2; if (sliding) this.pace = lerp(this.pace, 42.5, 1 - Math.exp(-.42 * dt));
-    this.v = lerp(this.v, sliding ? this.pace - d * (d < -1.6 ? 2.2 : d > 4 ? 1.4 : .22) : clamp(12.1 - d * (d < -2.5 ? 1.1 : .55), 7, 18), 1 - Math.exp(-6 * dt)); this.s += this.v * dt; const s = this.s, c = this.C.frame(0).c;
-    this.run.visible = this.sit.visible = this.blob.visible = false; if (s > T.end - 4) { this.done = true; return; }
-    const face = (m, p, up) => { m.position.copy(p); m.up.copy(up); m.lookAt(cam); }, UP = v3(0, 1, 0), x = D0.x - T.gap(0);
-    if (s < -1.9) { this.ph += this.v * dt / 1.5; const k = Math.floor(this.ph) % 4; this.run.show(k); const p = v3(x, D0.y + 1.72 + (k % 2 ? .12 : 0), D0.z + s), q = cam.clone(); q.y = p.y; this.run.position.copy(p); this.run.up.copy(UP); this.run.lookAt(q); this.blob.visible = true; this.blob.position.set(x, D0.y + .04, D0.z + s); if (k !== this.k0) { this.k0 = k; if (k % 2 === 0) { A.sfx('step', .14, 2.3); X.fx.dust(v3(x, D0.y + .06, D0.z + s - .3), 1, .24, '#cfd8f0', .3, .5); } } }
-    else if (s < 1.6) { const q = clamp((s + 1.9) / 3.5); if (!this.hung) { this.hung = true; A.sfx('clunk', .5, 1.7); A.sfx('swing', .5, 1.2); } this.run.show(4); const p = v3(x, D0.y + 3.42 - 1.62 - Math.sin(Math.PI * clamp(q * 1.1)) * -.15 - smooth((q - .7) / .3) * .7, D0.z + s), w = cam.clone(); w.y = p.y; this.run.position.copy(p); this.run.up.copy(UP); this.run.lookAt(w); }
-    else { const f = C.frame(s), th = C.line(s) + Math.sin(s * .09) * .06, n = f.up.clone().multiplyScalar(Math.cos(th)).addScaledVector(f.side, -Math.sin(th)), P = T.at(s, f).addScaledVector(n, -(C.R - .12)), up = n.clone().lerp(X.e.cam.up, .4).normalize();
-      const hi = this.first === 'nagisa' ? s > 92 : d > .4 && s > 15 && s < 44; this.sit.show(hi ? 1 : 0, hi || s > T.to - 5 ? 0 : 1); face(this.sit, P.clone().addScaledVector(up, .92), up); if (Math.random() < dt * 20) X.fx.sparks(P, 2, '#ffd060', 4, .25, .4); }
+    this.me0 = me; if (this.s === null || this.done || dt <= 0) return; const { C, D0, X, p, q } = this, T = C.twin, d = this.gap, rig = this.n.rig, x = D0.x - T.gap(0), fl = D0.y, ARM = 1.55; this.t += dt; const t = this.t;
+    if (this.st === 'run') { // a fair opponent: her own pace, and a rope between the two that keeps the race close
+      this.v = lerp(this.v, clamp(12.3 - d * (d < -2.5 ? 1.1 : .5), 6.2, 15.5), 1 - Math.exp(-4 * dt)); this.s += this.v * dt; this.ph += this.v * dt * 2 * Math.PI / 5.7; const k = Math.floor(this.ph / Math.PI + .2); if (k !== this.foot) { this.foot = k; A.sfx('step', .13, 2.3); X.fx.dust(v3(x, fl + .06, D0.z + this.s - .3), 1, .24, '#cfd8f0', .3, .5); }
+      this.pose(runPose(this.ph, clamp((this.v - 7) / 7))); p.set(x, fl + HIP * NS, D0.z + this.s); this.w.set(Math.sin(this.ph) * 2, .2, -1.5 - this.v * .22); if (this.s > -2.0) { rig.to(HPOSE.hang, .16); this.go('grab'); A.sfx('clunk', .5, 1.7); } }
+    else if (this.st === 'grab' || this.st === 'swing') { const at = a => v3(x, fl + 3.42 - Math.cos(a) * ARM, D0.z - 1.1 - Math.sin(a) * ARM), a0 = .55;
+      if (this.st === 'grab') { const k = clamp(t / .17); p.lerpVectors(this.p0, at(a0), k); q.slerpQuaternions(this.q0, rx(a0 * .8), k); if (k >= 1) { rig.to(HPOSE.swing, .3, 'io'); this.go('swing'); A.sfx('swing', .5, 1.2); } }
+      else { const k = clamp(t / .44), a = lerp(a0, -1.12, k * k * (3 - 2 * k)); p.copy(at(a)); q.copy(rx(a * .95)); if (k >= 1) { rig.to(sledPose(0, 1), .3); this.go('drop'); } } this.s = p.z - D0.z; }
+    else if (this.st === 'drop') { const k = clamp(t / .36), P = v3(), Q = new THREE.Quaternion(); this.sled.seat(P, Q); p.lerpVectors(this.p0, P, k); p.y = lerp(this.p0.y, P.y, k * k) + Math.sin(k * Math.PI) * .12; q.slerpQuaternions(this.q0, Q, smooth(k)); this.s = p.z - D0.z; if (k >= 1) { this.go('sit'); A.sfx('clunk', .5, 1.4); this.s = SEAT_S; this.v = 0; } }
+    else { // the rocket lights a moment after she lands
+      const sit = this.st === 'sit'; if (sit && t > .42) { this.st = 'ride'; this.v = 15; A.sfx('ignite', .5, 1.5); } this.sled.burn(sit ? clamp((t - .34) * 8) : clamp(.75 + (this.v - this.pace) * .03, .5, 1));
+      if (!sit) { this.pace = lerp(this.pace, this.top ?? 44.4, 1 - Math.exp(-.42 * dt)); this.v = lerp(this.v, this.pace - d * (d < -2 ? 2.2 : d > 4 ? 1.5 : .22), 1 - Math.exp(-4 * dt)); this.s += this.v * dt; } const s = this.s; if (s > T.end - 3) { this.done = true; this.n.root.visible = false; this.sled.visible = false; return; }
+      const L = T.line(s + this.v * .06) + Math.sin(s * .07) * .05 * smooth((s - 12) / 10); this.vt = lerp(this.vt, (L - this.th) * 7, 1 - Math.exp(-8 * dt)); this.th += this.vt * dt; const shake = sit ? 0 : Math.sin(s * 1.9) * .006; setSled(C, this.sled, s, this.th, { at: T.at, yaw: -this.vt * .1, roll: this.vt * .07 + shake }); this.sled.seat(p, q); const f = C.frame(s); this.w.copy(f.t).multiplyScalar(-3.5 - this.v * .055).addScaledVector(f.up, .6).addScaledVector(f.side, this.vt * 2.5);
+      // she leans with the bends, and looks back at him when she leads
+      const back = this.first === 'nagisa' || d > 2.2 && s > 30, k = Math.round(clamp(this.vt * .5, -1, 1) * 3) / 3 + (back ? 10 : 0); if (k !== this.lk) { this.lk = k; const o = sledPose(back ? k - 10 : k); if (back) Object.assign(o, { chest: [.05, .35, .05], neck: [0, .95, -.05], gL: undefined, shL: [-.5, 0, 2.35], elL: [-.5, 0, 0], hL: [.06, .04, .05, .08, .16, -.25, .05] }); rig.to(o, .3); }
+      if (!sit && Math.random() < dt * 18) { const g = this.sled.root, P = v3(Math.random() < .5 ? -.36 : .36, .05, -1.2).applyQuaternion(g.quaternion).add(g.position); X.fx.sparks(P, 2, '#ffd0e0', 4, .22, .4); } }
+    this.put();
   }
-  hide() { this.done = true; this.g.parent?.remove(this.g); this.g.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); }
+  hide() { this.done = true; this.n.root.visible = false; this.sled.off(); }
 }
 // her verdict on his acrobatics: a speech balloon
 export function showoff(ui) {

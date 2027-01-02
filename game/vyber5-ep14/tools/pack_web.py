@@ -18,7 +18,7 @@ for f in (src / g).rglob('*'):
     elif s == '.gz': cp(f, out / r.with_suffix(''))
     elif f.name == 'audio.js': continue
     elif f.name == 'human.js': t = out / r; t.parent.mkdir(parents=True, exist_ok=True); t.write_text(f.read_text().replace('riki.bin.gz', 'riki.bin'))
-    elif f.name == 'drawn.js': t = out / r; t.parent.mkdir(parents=True, exist_ok=True); t.write_text(f.read_text().replace('riki_simple.bin.gz', 'riki_simple.bin'))
+    elif f.name == 'drawn.js': t = out / r; t.parent.mkdir(parents=True, exist_ok=True); t.write_text(f.read_text().replace('riki_simple.bin.gz', 'riki_simple.bin').replace('nagisa.bin.gz', 'nagisa.bin'))
     else: cp(f, out / r)
 A = out / g / 'assets' / 'sounds.bin'; A.write_bytes(snd); j = (src / g / 'js' / 'audio.js').read_text()
 for a, b in [("const r = await fetch('vyber5-ep14/assets/audio/' + p + '.ogg'); this.buf[k] = await this.c.decodeAudioData(await r.arrayBuffer());", "const [o, n] = IDX[p]; this.buf[k] = await this.c.decodeAudioData((await (pak ??= fetch('vyber5-ep14/assets/sounds.bin').then(r => r.arrayBuffer()))).slice(o, o + n));")]: assert j.count(a) == 1, a; j = j.replace(a, b)

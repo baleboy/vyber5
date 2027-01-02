@@ -221,6 +221,8 @@ export function buildHelmet() {
 const smoothN = m => m.P.forEach((p, i) => { const x = p[0], y = p[1] - CH, z = p[2], k = .68 * ss(-.1, .15, z) * (1 - .75 * ss(.12, .05, ab(x)) * ss(.42, .47, y) * ss(.8, .7, y)) * ss(.02, .12, y), n = [x / .5 ** 2, (y - .62) / .85 ** 2, (z + .12) / .62 ** 2], l = H(...n), q = m.N[i].map((v, c) => lerp(v, n[c] / l, k)), h = H(...q); m.N[i] = q.map(v => v / h); });
 export const buildHead = open => { const m = mesh(headField(open), [-.75, CH - .35, -.85], [.75, CH + 1.6, .85], .024); m.T.forEach(t => t[3] = 'base'); m.refine((x, y, z) => mx(.2 - z, y - CH - .95), .015); m.refine((x, y, z) => mx(.2 - z, ab(x) - .19, ab(y - CH - .24) - .06), .007); smoothN(m); return paintFace(m, open); };
 export const buildHair = hairParts;
+// for the other figures (tools/nagisa_build.mjs)
+export const F = { PI, H, mn, mx, ab, cl, lerp, ss, ell, con, bx, smin, smax, uni, sub, cut, sym, pl, handF, FING, TH, smoothN };
 
 // ---------- weights: every vertex follows the bones whose segments are nearest ----------
 const SEG = { hips: [[0, 5.0, 0], [0, 5.6, 0], .5], waist: [[0, 5.95, 0], [0, 6.35, 0], .45], chest: [[0, 6.95, 0], [0, 7.7, 0], .55], neck: [[0, 8.2, -.07], [0, 8.5, -.05], .25], shL: [S0, E0, .24], elL: [E0, W0, .19], wrL: [W0, go(W0, AZ, .4), .16], hipL: [go(H0, LZ, .25), K0, .36], knL: [K0, A0, .26], anL: [[A0[0], .7, 0], [A0[0], .25, .4], .2], toeL: [[A0[0], .22, .75], [A0[0], .18, 1.1], .2], clL: [[.45, 7.95, 0], [.95, 7.9, 0], .28] };

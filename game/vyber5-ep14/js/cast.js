@@ -5,7 +5,7 @@ import { buildJetE } from './vyber_e.js';
 import { buildGildoraF, BPOSE } from './beast.js';
 import { buildSwallow, buildDrill, buildStarBlade, DPOSE } from './vehicles.js';
 import { HPOSE, HAND } from './human.js';
-import { DrawnRiki } from './drawn.js';
+import { DrawnRiki, DrawnNagisa } from './drawn.js';
 import { POSE, mix } from './rig.js';
 import { Kit } from './geo.js';
 export { BPOSE, DPOSE, HPOSE, HAND, HEAD_K, J, mix };
@@ -57,6 +57,8 @@ export function makeSwallow(X) {
 export function makeDrill() { const D = buildDrill(); D.tip = () => D.b.body.localToWorld(v3(0, 2.2, 6.6)); D.claw = s => D.b['wr' + s].localToWorld(v3(0, 0, 1.4)); D.flameAt = [[1.04, 3.35, -5.4], [-1.04, 3.35, -5.4]]; D.bump = 0; const t = D.tick; let T = 0; D.tick = dt => { T += dt; t(dt); if (Math.abs(D.speed) > .5 || D.bump) D.b.body.position.y += Math.abs(Math.sin(T * 13)) * .05 * (1 + D.bump * 3); }; return D; }
 
 // ---------- Takeshi on foot ----------
+// Nagisa on foot, in her own clothes
+export function makeNagisa(X, o) { const p = new DrawnNagisa(o); X.e.before = [...(X.e.before ?? []), c => p.root.visible && p.face(c)]; p.wind.set(-2, .6, -4); return p; }
 export function makeRiki(X, o) { const p = new DrawnRiki(o); if (p.face) X.e.before = [...(X.e.before ?? []), c => p.root.visible && p.face(c)]; if (p.visor) { X.e.fx.add(p.visor); } p.wind.set(-2, .6, -4); return p; }
 // flames on any craft: v = power
 export function burners(X, o, bone, at, { len = 2.6, w = .3, col, r = [Math.PI / 2, 0, 0] } = {}) { const fs = at.map(p => X.fx.flame(bone, { p, r, len, w, ...(col ? { col } : {}) })); const set = v => fs.forEach(f => { f.a = Math.min(1.3, v * 1.4); f.len = len * v; }); set(1); return { set, kill: () => fs.forEach(f => { f.a = 0; f.kill(); f.dead = true; }) }; }

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Riki, drawn on</title>
+<meta name="claude:search" content="A 3D comparison of two versions of an anime hero: the current game model and a simpler body that wears the hand-drawn character design as its texture. Drag to turn both, pinch to zoom, pick a pose such as standing, running or sliding. Cel-shaded 1970s robot-anime look.">
+<style>
+@font-face{font-family:Barlow;src:url(vyber5-ep14/assets/fonts/BarlowCondensed-BoldItalic.woff2)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#cfc4b0;overflow:hidden;font:17px Barlow,"Arial Narrow",sans-serif;color:#17131f;color-scheme:light}
+canvas{display:block;width:100%;height:70%;touch-action:none}
+#names{position:fixed;left:0;right:0;top:14px;display:flex;pointer-events:none;text-align:center;font-size:clamp(20px,5.4vw,30px);line-height:1.05}#names b{flex:1;font-weight:400;padding:0 8px}#names b[hidden]{display:none}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 0 max(12px,env(safe-area-inset-bottom));background:#17131f;color:#fff6da}
+.row{display:flex;gap:8px;overflow-x:auto;padding:4px 14px;scrollbar-width:none;max-width:900px;margin:auto}
+button{flex:none;font:inherit;color:#fff6da;background:#332b41;border:0;padding:0 15px;min-height:44px;cursor:pointer}button[aria-pressed=true]{background:#d4281f}button:focus-visible{outline:3px solid #ffc61a;outline-offset:-3px}
+#msg{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;background:#cfc4b0;font-size:22px}#msg[hidden]{display:none}
+@media(max-height:520px){#bar{padding:4px 0}.row{display:inline-flex;padding:3px 8px;max-width:none}#bar{white-space:nowrap;overflow-x:auto}}
+</style></head><body><canvas id="gl"></canvas><div id="names"><b id="n0">Current model</b><b id="n1">Drawing as texture</b></div>
+<div id="msg" role="status">Loading both models…</div>
+<div id="bar"><div class="row" id="poses" aria-label="Pose"></div><div class="row" id="views" aria-label="View"></div><div class="row"><span id="show" style="display:contents" aria-label="Show"></span><button id="turn" aria-pressed="false">Turn slowly</button></div></div>
+<script>{const m=t=>{const e=document.getElementById("msg");e.hidden=false;e.textContent=t};addEventListener("error",e=>{if(window.SCENE!=="ready")m("The 3D view could not start in this browser. "+(e.message||""))},true);addEventListener("unhandledrejection",e=>{if(window.SCENE!=="ready")m("The 3D view could not start in this browser. "+(e.reason?.message||""))})}</script>
+<script type="module" src="vyber5-ep14/js/rikitest.js"></script></body></html>

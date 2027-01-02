@@ -5,7 +5,7 @@ src = pathlib.Path(__file__).resolve().parents[2]; out = pathlib.Path(sys.argv[1
 assert src not in out.parents and out != src, 'choose a folder outside the game'
 assert not out.exists() or not any(out.iterdir()), 'folder is not empty'
 page = sys.argv[2] if len(sys.argv) > 2 else 'index.html'
-SKIP = {'beastview.js', 'docktest.js', 'humanview.js', 'robotview.js', 'teamview.js', 'human_build.js'}
+SKIP = {'rikitest.js', 'riki_simple.bin.gz', 'riki_wear_body.webp', 'riki_wear_face.webp', 'riki_wear_hair.webp', 'beastview.js', 'docktest.js', 'humanview.js', 'robotview.js', 'teamview.js', 'human_build.js'}
 snd, idx = bytearray(), {}
 def cp(a, b): b.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(a, b)
 for f in (src / g).rglob('*'):

@@ -9,7 +9,7 @@ const inflate = async url => { const r = await fetch(url); if (!r.ok) throw new 
 let READY = null;
 const pic = n => new Promise((r, x) => new THREE.TextureLoader().load(new URL('../assets/img/' + n, import.meta.url).href, t => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; r(t); }, undefined, x));
 // the plain figure and its drawings; call once, before the first DrawnRiki
-export const loadDrawn = (art = true) => READY ??= (async () => { const D = await loadHuman(); await loadSimple(D); const q = art ? await Promise.all(['body', 'face', 'hair', 'suit', 'shout'].map(n => pic(`riki_wear_${n}.webp`))) : null; return { D, tex: q && { body: q[0], face: q[1], hair: q[2], suit: q[3], shout: q[4] } }; })().then(o => LOADED = o);
+export const loadDrawn = (art = true) => READY ??= (async () => { const D = await loadHuman(); await loadSimple(D); const q = art ? await Promise.all(['body', 'face', 'hair', 'suit', 'shout', 'smile'].map(n => pic(`riki_wear_${n}.webp`))) : null; return { D, tex: q && { body: q[0], face: q[1], hair: q[2], suit: q[3], shout: q[4], smile: q[5] } }; })().then(o => LOADED = o);
 let LOADED = null;
 async function loadSimple(D) {
   const b = await inflate(new URL('../assets/models/riki_simple.bin.gz', import.meta.url)), n = new DataView(b.buffer).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), o = 4 + n, f = b.buffer;
@@ -29,7 +29,8 @@ export class DrawnRiki extends Human {
       mesh.geometry.setAttribute('aB', new THREE.BufferAttribute(B, 3)); mesh.geometry.setAttribute('aBn', new THREE.BufferAttribute(N, 3)); mesh.geometry.setAttribute('aK', new THREE.BufferAttribute(K, 3)); if (k === 1) mesh.onBeforeRender = this.glass; this.worn.push(mesh); }
     if (tex) this.wear({ ...tex, body: suit ? tex.suit : tex.body }); this.refresh(true);
   }
-  mouth(o) { super.mouth(o); this.show('head', false); this.show('headOpen', false); this.show('headS', true); if (this.paper) this.paper.uniforms.tFace.value = LOADED.tex[o ? 'shout' : 'face']; }
+  mouth(o) { // 0 closed, 1 shouting, 2 smiling
+    super.mouth(o); this.show('head', false); this.show('headOpen', false); this.show('headS', true); if (this.paper) this.paper.uniforms.tFace.value = LOADED.tex[['face', 'shout', 'smile'][+o]]; }
   // the head turns like a drawn one: seen from the side it takes the side drawing for the whole face, otherwise the front one
   wear({ body, face, hair }) {
     const m = this.mat.clone(); for (const k in this.mat.uniforms) m.uniforms[k] = this.mat.uniforms[k]; this.view = { value: new THREE.Vector3(0, 0, 1) }; Object.assign(m.uniforms, { tBody: { value: body }, tFace: { value: face }, tHair: { value: hair }, uSoft: { value: .55 }, uView: this.view });
